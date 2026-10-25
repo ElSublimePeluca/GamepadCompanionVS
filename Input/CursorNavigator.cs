@@ -31,19 +31,31 @@ public sealed class CursorNavigator
     // Devuelve true si movió el cursor. Con el mapa a pantalla completa ↑/↓ son
     // zoom (WorldMapZoomMapper) y ←/→ conservan el paso fijo: el mapa no tiene
     // slots, y así se lo sigue pudiendo recorrer hasta un waypoint.
-    public bool Apply(GamepadState current, GamepadState previous,
-                      int frameW, int frameH, bool worldMap)
+    //
+    // Las pulsaciones ya traen sumadas las repeticiones de mantener el D-pad
+    // (MenuDPad), así que acá cada una es un salto más.
+    public bool Apply(DPadPresses presses, int frameW, int frameH, bool worldMap)
     {
         bool moved = false;
-        if (current.WasPressed(GamepadButton.DPadLeft, previous))
-            moved |= Move(NavDirection.Left, frameW, frameH, worldMap);
-        if (current.WasPressed(GamepadButton.DPadRight, previous))
-            moved |= Move(NavDirection.Right, frameW, frameH, worldMap);
+        moved |= MoveTimes(presses.Left,  NavDirection.Left,  frameW, frameH, worldMap);
+        moved |= MoveTimes(presses.Right, NavDirection.Right, frameW, frameH, worldMap);
         if (worldMap) return moved;
-        if (current.WasPressed(GamepadButton.DPadUp, previous))
-            moved |= Move(NavDirection.Up, frameW, frameH, worldMap: false);
-        if (current.WasPressed(GamepadButton.DPadDown, previous))
-            moved |= Move(NavDirection.Down, frameW, frameH, worldMap: false);
+        moved |= MoveTimes(presses.Up,   NavDirection.Up,   frameW, frameH, worldMap: false);
+        moved |= MoveTimes(presses.Down, NavDirection.Down, frameW, frameH, worldMap: false);
+        return moved;
+    }
+
+    private bool MoveTimes(int times, NavDirection dir, int frameW, int frameH,
+                           bool worldMap)
+    {
+        bool moved = false;
+        for (int i = 0; i < times; i++)
+        {
+            // Si no hubo adónde ir, otro intento desde el mismo lugar daría lo
+            // mismo: el cursor quedó quieto en el borde del menú.
+            if (!Move(dir, frameW, frameH, worldMap)) break;
+            moved = true;
+        }
         return moved;
     }
 

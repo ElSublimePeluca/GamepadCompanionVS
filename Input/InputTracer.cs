@@ -126,11 +126,15 @@ public sealed class InputTracer
             " trg={0:0.00}/{1:0.00}",
             state.LeftTrigger, state.RightTrigger);
 
-        // Toggles del mod.
+        // Toggles del mod. Con un menú abierto, además, los de L3/R3 en el menú
+        // (Ctrl-clic y Shift-clic, ver ToggleManager): "/menu:c0s1".
         line.Append(" tog=c").Append(toggles.CtrlActive ? '1' : '0')
             .Append("/s").Append(toggles.ShiftActive ? '1' : '0')
             .Append("/p").Append(toggles.PrecisionActive ? '1' : '0')
             .Append(toggles.Suspended ? "/SUSP" : "");
+        if (toggles.InMenu)
+            line.Append("/menu:c").Append(toggles.MenuCtrl ? '1' : '0')
+                .Append('s').Append(toggles.MenuShift ? '1' : '0');
 
         // Teclas que estamos manteniendo por binding de "mantener tecla".
         line.Append(" hold=").Append(buttons.DescribeHolds());

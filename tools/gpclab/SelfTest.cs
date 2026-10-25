@@ -41,6 +41,8 @@ internal static class SelfTest
         failures += JumpLatchTests.Run();
         failures += LayoutTests.Run();
         failures += MenuDPadTests.Run();
+        failures += HoldRepeatTests.Run();
+        failures += MenuModifierTests.Run();
         failures += KeyboardHandbookTests.Run();
         failures += PadMapTests.Run();
         Console.WriteLine(failures == 0

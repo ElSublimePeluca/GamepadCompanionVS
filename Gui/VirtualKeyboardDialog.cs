@@ -55,6 +55,12 @@ public sealed class VirtualKeyboardDialog : GuiDialog
     // y col indexa Specials.
     private int SpecialRow => Rows.Length;
 
+    // Mantener el D-pad recorre las teclas, como en los menús (MenuDPad). Acá
+    // repiten las cuatro direcciones: con el teclado abierto la rueda no se abre
+    // (RadialMenuDialog.OpeningFor), así que ↑ es del teclado aunque la rueda
+    // esté en ↑.
+    private readonly MenuDPad dpad = new();
+
     public override EnumDialogType DialogType => EnumDialogType.HUD;
     public override string ToggleKeyCombinationCode => null!;
     public override double DrawOrder => 0.55;
@@ -141,15 +147,23 @@ public sealed class VirtualKeyboardDialog : GuiDialog
         SingleComposer = compo.Compose();
     }
 
-    public void OnGamepadTick(GamepadState current, GamepadState previous)
+    public override void OnGuiOpened()
     {
-        bool moved = false;
-        if (current.WasPressed(GamepadButton.DPadLeft, previous))  { col -= 1; moved = true; }
-        if (current.WasPressed(GamepadButton.DPadRight, previous)) { col += 1; moved = true; }
-        if (current.WasPressed(GamepadButton.DPadUp, previous))    { row -= 1; moved = true; }
-        if (current.WasPressed(GamepadButton.DPadDown, previous))  { row += 1; moved = true; }
+        base.OnGuiOpened();
+        // Una dirección que venía apretada de antes de abrir no repite.
+        dpad.Reset();
+    }
 
-        if (moved) ClampAndRecompose();
+    // El driver se saltea el tick del teclado (rueda abierta encima, mando
+    // desconectado, ventana sin foco): lo que venía repitiendo necesita un
+    // toque nuevo al volver. Ver GamepadInputDriver.DropNavigation.
+    public void ForgetDPad() => dpad.Reset();
+
+    public void OnGamepadTick(GamepadState current, GamepadState previous, float dt)
+    {
+        var presses = dpad.Step(current, previous, dt, wheel: null);
+        if (presses.Any)
+            MoveSelection(presses.Right - presses.Left, presses.Down - presses.Up);
 
         if (current.WasPressed(GamepadButton.A, previous))
             PressSelected();
@@ -158,8 +172,14 @@ public sealed class VirtualKeyboardDialog : GuiDialog
             TryClose();
     }
 
-    private void ClampAndRecompose()
+    // Recompone sólo si la tecla elegida cambió: con el D-pad mantenido contra
+    // un borde llegan pulsaciones ~8 veces por segundo que no mueven nada.
+    private void MoveSelection(int dCol, int dRow)
     {
+        int oldRow = row, oldCol = col;
+        col += dCol;
+        row += dRow;
+
         if (row < 0) row = 0;
         int maxRow = SpecialRow;
         if (row > maxRow) row = maxRow;
@@ -168,7 +188,7 @@ public sealed class VirtualKeyboardDialog : GuiDialog
         if (col < 0) col = 0;
         if (col >= rowLen) col = rowLen - 1;
 
-        Compose();
+        if (row != oldRow || col != oldCol) Compose();
     }
 
     private void PressSelected()

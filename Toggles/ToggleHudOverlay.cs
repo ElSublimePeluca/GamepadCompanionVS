@@ -6,9 +6,13 @@ namespace GamepadCompanion.Toggles;
 
 // HUD overlay con indicadores ("CORRER", "AGACHARSE", "PRECISIÓN") en la esquina
 // superior derecha. Color dorado cuando el toggle correspondiente está
-// activo, gris atenuado cuando inactivo, paréntesis cuando suspendido
-// (GUI abierta o focus perdido). Se reconstruye solo cuando cambia el
-// estado, no cada frame.
+// activo, gris atenuado cuando inactivo, paréntesis cuando está prendido pero
+// en suspenso (GUI abierta, mouse suelto, mando desconectado o focus perdido).
+// Se reconstruye solo cuando cambia el estado, no cada frame.
+//
+// Con un menú abierto (y el mando conectado) las dos primeras líneas pasan a
+// ser "CTRL-CLIC" y "SHIFT-CLIC": es lo que hacen L3/R3 ahí (ToggleManager), y
+// correr/agacharse no se pueden tocar hasta cerrarlo.
 //
 // Si el minimap vanilla está pinneado en esa misma esquina, el overlay se
 // corre justo debajo suyo (issue #6: se encimaban). Ver MinimapAnchor.
@@ -40,10 +44,18 @@ public sealed class ToggleHudOverlay : HudElement
     private readonly ToggleManager toggles;
     private readonly MinimapAnchor minimap;
 
-    private bool lastCtrl;
-    private bool lastShift;
-    private bool lastPrecision;
-    private bool lastSuspended;
+    // Lo que se está mostrando. Se recompone sólo cuando cambia.
+    //   MenuRows: las dos primeras líneas son CTRL-CLIC/SHIFT-CLIC (un menú, con
+    //             el mando inyectando) y no CORRER/AGACHARSE.
+    //   *Parked:  ese toggle está prendido pero ahora no se proyecta (un menú, el
+    //             mouse suelto, el mando desconectado): va entre paréntesis.
+    private readonly record struct View(
+        bool MenuRows,
+        bool Ctrl, bool CtrlParked,
+        bool Shift, bool ShiftParked,
+        bool Precision, bool Suspended);
+
+    private View last;
 
     private double anchorX = FreeX;
     private double anchorY = FreeY;
@@ -68,8 +80,26 @@ public sealed class ToggleHudOverlay : HudElement
         this.toggles = toggles;
         minimap = new MinimapAnchor(capi);
         RefreshAnchor();
-        Compose();
+        last = Current();
+        Compose(last);
         TryOpen();
+    }
+
+    private View Current()
+    {
+        // CTRL-CLIC y SHIFT-CLIC sólo con el mando inyectando: sin mando L3/R3 no
+        // existen, y a quien juega con teclado le cambiaría el HUD en cada menú
+        // para nada.
+        bool menuRows = toggles.InMenu && toggles.Injecting;
+        bool ctrl  = menuRows ? toggles.MenuCtrl  : toggles.CtrlActive;
+        bool shift = menuRows ? toggles.MenuShift : toggles.ShiftActive;
+        // Paréntesis = prendido pero sin proyectarse. Las líneas del menú no los
+        // llevan nunca: si se muestran, es que el mando inyecta y entonces lo
+        // prendido se proyecta.
+        return new View(menuRows,
+                        ctrl,  ctrl  && !toggles.ProjectedCtrl,
+                        shift, shift && !toggles.ProjectedShift,
+                        toggles.PrecisionActive, toggles.Suspended);
     }
 
     // Devuelve true si el ancla se movió lo suficiente como para justificar
@@ -91,9 +121,16 @@ public sealed class ToggleHudOverlay : HudElement
         return true;
     }
 
-    private void Compose()
+    private void Compose(View v)
     {
-        bool suspended = toggles.Suspended;
+        // En un menú, las dos primeras líneas son los modificadores del clic: lo
+        // que dicen es lo que va a hacer el próximo clic. Los nombres son los del
+        // juego en Ajustes > Controles ("Shift-click", "Ctrl-click"), por lo
+        // mismo que CORRER y AGACHARSE.
+        string ctrlName  = Lang.Get(v.MenuRows ? "gamepadcompanion:hud-ctrl-click"
+                                               : "gamepadcompanion:hud-sprint");
+        string shiftName = Lang.Get(v.MenuRows ? "gamepadcompanion:hud-shift-click"
+                                               : "gamepadcompanion:hud-sneak");
 
         // Bounds locales al dialog (no al screen), para que el dialog sea
         // chiquito y solo cubra el área de los labels. Evita que el overlay
@@ -115,24 +152,22 @@ public sealed class ToggleHudOverlay : HudElement
             // Controles para `sprint` y `sneak`, así que coinciden con lo que el
             // jugador ya vio ahí.
             //
-            // Se pierde algo y conviene tenerlo presente: estos toggles son también
-            // el modificador de los clicks (agacharse = shift-click para apilar,
-            // correr = ctrl-click para colocar), y el nombre de la acción no lo
-            // sugiere. El README lo explica.
-            .AddStaticText(LabelFor(Lang.Get("gamepadcompanion:hud-sprint"),
-                                    toggles.CtrlActive, suspended),
-                           FontFor(toggles.CtrlActive, suspended),
+            // Se pierde algo y conviene tenerlo presente: en el mundo estos toggles
+            // son también el modificador de los clicks (agacharse = shift-click
+            // para apilar, correr = ctrl-click para colocar), y el nombre de la
+            // acción no lo sugiere. El README lo explica. En los menús sí se
+            // nombra el modificador, porque ahí no hay otra cosa.
+            .AddStaticText(LabelFor(ctrlName, v.Ctrl, v.CtrlParked),
+                           FontFor(v.Ctrl, v.CtrlParked),
                            EnumTextOrientation.Right,
                            ctrlBounds)
-            .AddStaticText(LabelFor(Lang.Get("gamepadcompanion:hud-sneak"),
-                                    toggles.ShiftActive, suspended),
-                           FontFor(toggles.ShiftActive, suspended),
+            .AddStaticText(LabelFor(shiftName, v.Shift, v.ShiftParked),
+                           FontFor(v.Shift, v.ShiftParked),
                            EnumTextOrientation.Right,
                            shiftBounds)
             .AddStaticText(LabelFor(Lang.Get("gamepadcompanion:hud-precision"),
-                                    toggles.PrecisionActive,
-                                    suspended),
-                           FontFor(toggles.PrecisionActive, suspended),
+                                    v.Precision, v.Suspended),
+                           FontFor(v.Precision, v.Suspended),
                            EnumTextOrientation.Right,
                            precisionBounds)
             .Compose();
@@ -156,10 +191,7 @@ public sealed class ToggleHudOverlay : HudElement
 
     public override void OnRenderGUI(float deltaTime)
     {
-        bool ctrl = toggles.CtrlActive;
-        bool shift = toggles.ShiftActive;
-        bool precision = toggles.PrecisionActive;
-        bool sus = toggles.Suspended;
+        var view = Current();
 
         bool anchorMoved = false;
         probeAccum += deltaTime;
@@ -169,15 +201,10 @@ public sealed class ToggleHudOverlay : HudElement
             anchorMoved = RefreshAnchor();
         }
 
-        if (anchorMoved
-            || ctrl != lastCtrl || shift != lastShift || precision != lastPrecision
-            || sus != lastSuspended)
+        if (anchorMoved || view != last)
         {
-            lastCtrl = ctrl;
-            lastShift = shift;
-            lastPrecision = precision;
-            lastSuspended = sus;
-            Compose();
+            last = view;
+            Compose(view);
         }
 
         base.OnRenderGUI(deltaTime);

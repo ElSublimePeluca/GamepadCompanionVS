@@ -23,6 +23,9 @@ public sealed class GamepadInputDriver
     private readonly CursorClickMapper cursorClicks;
     private readonly CursorNavigator cursorNavigator;
     private readonly WorldMapZoomMapper worldMapZoom;
+    // El D-pad en un menú, con la repetición de mantenerlo ya sumada. Lo
+    // consumen el cursor y el zoom del mapa.
+    private readonly MenuDPad menuDPad = new();
 
     public ToggleManager Toggles => toggles;
     public RadialMenuDialog Radial => radial;
@@ -89,7 +92,10 @@ public sealed class GamepadInputDriver
         }
         finally
         {
-            toggles.ProjectKeyboardState(injecting);
+            // El menú se mira de nuevo acá, después de todo lo que pudo abrir o
+            // cerrar uno en este tick, y en todos los caminos: es lo que decide
+            // si L3/R3 son correr/agacharse o Ctrl-clic/Shift-clic.
+            toggles.ProjectKeyboardState(injecting, menuOpen: MenuHasMouseOrLast());
             triggers.ProjectMouseKeyCodes(injecting);
             ScreenInputMirror.Commit(toggles, triggers, buttons, injecting);
             NativeMouseMirror.Commit(injecting && cursorClicks.LeftHeld,
@@ -117,7 +123,7 @@ public sealed class GamepadInputDriver
             // InWorldMouseState.Right quedaba latcheado hasta el alt-tab.
             triggers.Release();
             buttons.ReleaseHolds();
-            cursor.Hide();
+            DropNavigation();
             return;
         }
 
@@ -129,7 +135,7 @@ public sealed class GamepadInputDriver
             movement.Release();
             triggers.Release();
             buttons.ReleaseHolds();
-            cursor.Hide();
+            DropNavigation();
             return;
         }
 
@@ -205,7 +211,9 @@ public sealed class GamepadInputDriver
         {
             triggers.Release();
             buttons.ReleaseHolds();
-            cursor.Hide();
+            // La rueda puede abrirse encima del teclado virtual (LB en la
+            // clásica), y entonces el teclado se pierde estos ticks.
+            DropNavigation();
             return;
         }
 
@@ -217,8 +225,8 @@ public sealed class GamepadInputDriver
         {
             triggers.Release();
             buttons.ReleaseHolds();
-            cursor.Hide();
-            virtualKeyboard!.OnGamepadTick(current, previous);
+            HideCursor();
+            virtualKeyboard!.OnGamepadTick(current, previous, dt);
             return;
         }
 
@@ -230,8 +238,9 @@ public sealed class GamepadInputDriver
 
         // Cursor virtual aparece SIEMPRE que hay un GuiDialog (modal) abierto.
         // Stick derecho: lo mueve libre, como un mouse. DPad: salta al slot,
-        // celda o botón más cercano en esa dirección. RT o A hacen click
-        // izquierdo (un solo botón, ver CursorClickMapper) y LT el derecho.
+        // celda o botón más cercano en esa dirección, y mantenido sigue
+        // saltando (MenuDPad). RT o A hacen click izquierdo (un solo botón, ver
+        // CursorClickMapper) y LT el derecho.
         //
         // Hasta el issue #9 el stick sólo lo movía con RB mantenido y el DPad
         // saltaba 52 px a ciegas. Por qué existía ese RB, y por qué ya no hace
@@ -246,15 +255,17 @@ public sealed class GamepadInputDriver
             int fw = capi.Render.FrameWidth;
             int fh = capi.Render.FrameHeight;
             cursor.Show(fw, fh);
+            // El botón de la rueda no repite: si está en el D-pad, mantenerlo
+            // en un menú es abrirla (RadialMenuDialog.OpeningFor).
+            var dpad = menuDPad.Step(current, previous, dt, wheel: radial.OpenButton);
             // WorldMap (full-screen): DPad↑/↓ hacen zoom emitiendo MouseWheel
             // al dialog en vez de mover el cursor virtual. DPad←/→ siguen
             // con el paso fijo para que el cursor pueda recorrer el mapa y
             // alcanzar waypoints.
-            bool worldMapZooming = worldMapZoom.Apply(current, previous);
+            bool worldMapZooming = worldMapZoom.Apply(dpad);
             bool moved = cursor.Update(current.RightStickX, current.RightStickY,
                                        config.Deadzone, dt, fw, fh);
-            moved |= cursorNavigator.Apply(current, previous, fw, fh,
-                                           worldMap: worldMapZooming);
+            moved |= cursorNavigator.Apply(dpad, fw, fh, worldMap: worldMapZooming);
             // En un frame sin movimiento seguimos sincronizando OS/ClientMain
             // para que el render del item arrastrado en HudDropItem no se
             // quede pegado a la última posición del mouse físico.
@@ -267,7 +278,7 @@ public sealed class GamepadInputDriver
         }
         else
         {
-            cursor.Hide();
+            HideCursor();
 
             // El toggle de precisión ya no está hardcodeado acá: es el builtin
             // "precisionToggle" y lo dispara ButtonMapper desde el default del
@@ -283,7 +294,9 @@ public sealed class GamepadInputDriver
 
         buttons.Apply(current, previous, dt, menuOpen: cursorActive);
         buttons.ApplyHoldReleases(current);
-        toggles.OnTick(current, previous);
+        // Con un menú abierto L3/R3 son Ctrl-clic y Shift-clic, y no tocan
+        // correr/agacharse (ver ToggleManager y MenuHasMouse).
+        toggles.OnTick(current, previous, menuOpen: MenuHasMouse());
         // Ojo: la proyección a KeyboardState / ScreenManager NO va acá — va en
         // el `finally` de OnTick, que es el único punto que alcanzan también
         // los cuatro `return` de arriba.
@@ -302,9 +315,28 @@ public sealed class GamepadInputDriver
         movement.Release();
         triggers.Release();
         buttons.ReleaseHolds();
-        cursor.Hide();
-        toggles.ProjectKeyboardState(injecting: false);
+        DropNavigation();
+        toggles.ProjectKeyboardState(injecting: false, menuOpen: false);
         triggers.ProjectMouseKeyCodes(injecting: false);
+    }
+
+    // Sin menú (o con la rueda o el teclado encima): el cursor se esconde, y el
+    // D-pad del menú se olvida de lo que venía manteniendo, para no retomar la
+    // repetición sin un toque nuevo cuando el menú vuelva a ser suyo.
+    private void HideCursor()
+    {
+        cursor.Hide();
+        menuDPad.Reset();
+    }
+
+    // Lo mismo, y además para el teclado virtual: los caminos que cortan antes
+    // de llegar a él (mando desconectado, ventana sin foco, rueda abierta) le
+    // quitan ticks si está abierto, y una dirección mantenida a través de eso
+    // no tiene que retomar la repetición sola.
+    private void DropNavigation()
+    {
+        HideCursor();
+        virtualKeyboard?.ForgetDPad();
     }
 
     private bool AnyModalDialogOpen()
@@ -312,6 +344,57 @@ public sealed class GamepadInputDriver
         return capi.Gui.OpenedGuis.Any(d =>
             d is not null && d.IsOpened() &&
             d.DialogType == EnumDialogType.Dialog);
+    }
+
+    // ¿Hay un menú que se queda con el mouse? Decide si L3/R3 son
+    // correr/agacharse o Ctrl-clic/Shift-clic (ToggleManager). Casi siempre es
+    // lo mismo que AnyModalDialogOpen, salvo con el "modo de mouse inmersivo"
+    // del juego: ahí un cofre o el inventario le dejan la cámara al jugador (se
+    // mantiene Alt para soltar el mouse), y Shift con el teclado agacha y hace
+    // shift-clic a la vez. L3/R3 hacen lo mismo: siguen siendo los del mundo.
+    private bool MenuHasMouse()
+    {
+        bool modal = false, wantsFreeMouse = false;
+        foreach (var d in capi.Gui.OpenedGuis)
+        {
+            if (d is null || !d.IsOpened() || d.DialogType != EnumDialogType.Dialog)
+                continue;
+            modal = true;
+            wantsFreeMouse |= d.PrefersUngrabbedMouse;
+        }
+        return MenuHasMouse(modal, wantsFreeMouse,
+                            immersive: capi.Settings.Bool["immersiveMouseMode"]);
+    }
+
+    // La condición con la que ClientMain.UpdateFreeMouse suelta el mouse por un
+    // menú, sin la tecla de soltarlo a mano (Alt). Ésa es momentánea: con un
+    // "mantener Alt" en A (RKN Crafting), apretar A en un menú no puede
+    // apagarle el Shift-clic.
+    internal static bool MenuHasMouse(bool modal, bool anyWantsFreeMouse,
+                                      bool immersive)
+        => modal && (anyWantsFreeMouse || !immersive);
+
+    // La misma pregunta desde el `finally`, que tiene que llegar siempre a los
+    // espejos de abajo. DialogType y PrefersUngrabbedMouse pueden ser getters
+    // de otro mod: si uno tira, seguimos con lo último que sabíamos.
+    private bool reportedMenuScanFailure;
+
+    private bool MenuHasMouseOrLast()
+    {
+        try
+        {
+            return MenuHasMouse();
+        }
+        catch (System.Exception e)
+        {
+            if (!reportedMenuScanFailure)
+            {
+                reportedMenuScanFailure = true;
+                capi.Logger.Warning(
+                    "GamepadCompanion: could not inspect the open dialogs: {0}", e);
+            }
+            return toggles.InMenu;
+        }
     }
 
     // El contexto GL está current en el hilo de render donde corre OnTick, así

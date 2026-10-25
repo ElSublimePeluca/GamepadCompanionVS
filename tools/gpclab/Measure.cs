@@ -257,6 +257,11 @@ internal static class Measure
             ("hud-sprint", false, overlayW),
             ("hud-sneak", false, overlayW),
             ("hud-precision", false, overlayW),
+            // Las dos primeras líneas con un menú abierto (L3/R3 = Ctrl-clic y
+            // Shift-clic). Nunca llevan paréntesis, pero se miden con ellos
+            // igual que las otras: si entran así, sobra.
+            ("hud-ctrl-click", false, overlayW),
+            ("hud-shift-click", false, overlayW),
             // Tab Botones: la etiqueta de la fila del preset comparte columna
             // con "DPad Down" y compañía, que son cortas y en inglés siempre.
             // "Disposición" no lo es, y AddStaticText envuelve en vez de

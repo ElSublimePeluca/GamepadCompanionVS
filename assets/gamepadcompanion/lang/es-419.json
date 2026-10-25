@@ -49,6 +49,8 @@
     "hud-sprint": "CORRER",
     "hud-sneak": "AGACHARSE",
     "hud-precision": "PRECISIÓN",
+    "hud-ctrl-click": "CTRL-CLIC",
+    "hud-shift-click": "SHIFT-CLIC",
     "builtin-dropitem": "Soltar item activo",
     "builtin-dropordismiss": "Cerrar dialog / Soltar item",
     "builtin-hotbarprev": "Hotbar: slot anterior",

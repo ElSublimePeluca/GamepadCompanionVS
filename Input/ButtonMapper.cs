@@ -15,19 +15,12 @@ namespace GamepadCompanion.Input;
 // junto con WASD, y queda unconditional (no se pierde aunque remapees A).
 public sealed class ButtonMapper
 {
-    // Repetición al mantener, para la navegación del hotbar (BuiltinAction
-    // .Repeats). Los números salen del comportamiento de un teclado: un retardo
-    // largo para que un toque no dispare dos, y después ~8 por segundo, que es
-    // cruzar los 10 slots en poco más de un segundo sin que se escape.
-    private const float RepeatDelay    = 0.40f;
-    private const float RepeatInterval = 0.12f;
-
     private readonly ICoreClientAPI capi;
 
-    // Cuánto falta para la próxima repetición, por botón. Sin entrada = el
-    // botón no está manteniendo nada repetible.
-    private readonly System.Collections.Generic.Dictionary<GamepadButton, float>
-        repeatIn = new();
+    // Repetición al mantener, para la navegación del hotbar (BuiltinAction
+    // .Repeats). Los tiempos son los de HoldRepeat, compartidos con el D-pad en
+    // los menús para que las dos cosas se sientan igual.
+    private readonly HoldRepeat repeat = new();
 
     public ButtonBindings Bindings { get; set; } = ButtonBindings.BuildDefault();
 
@@ -56,7 +49,7 @@ public sealed class ButtonMapper
             action?.Execute(capi);
         }
 
-        ApplyRepeats(current, dt, menuOpen);
+        ApplyRepeats(current, previous, dt, menuOpen);
     }
 
     // Lo que este botón dispara AHORA, ya resuelto el contexto:
@@ -92,35 +85,27 @@ public sealed class ButtonMapper
     // Mantener el botón repite la acción, para las que lo piden (hotbar).
     // Pedido de pngwn: cruzar la barra con el bumper apretado en vez de doce
     // toques, que es como se hacía con AntiMicro.
-    private void ApplyRepeats(GamepadState current, float dt, bool menuOpen)
+    //
+    // El toque ya lo ejecutó el flanco de Apply; acá van sólo las repeticiones.
+    // Un botón cuya acción no repite (o que en este contexto no hace nada, como
+    // el D-pad en un menú) se olvida, y para volver a repetir necesita otro
+    // flanco: cerrar un menú con el D-pad ← apretado en la clásica no se pone a
+    // recorrer el hotbar solo (ver HoldRepeat).
+    private void ApplyRepeats(GamepadState current, GamepadState previous,
+                              float dt, bool menuOpen)
     {
         foreach (var btn in ButtonBindings.Configurable)
         {
             var action = current.IsDown(btn) ? Resolve(Bindings, btn, menuOpen) : null;
             if (action is not BuiltinAction { Repeats: true })
             {
-                repeatIn.Remove(btn);
+                repeat.Forget(btn);
                 continue;
             }
 
-            // Primer frame del hold: arranca el retardo inicial. El tap ya lo
-            // ejecutó el edge de Apply, así que acá no se dispara nada todavía.
-            if (!repeatIn.TryGetValue(btn, out float remaining))
-            {
-                repeatIn[btn] = RepeatDelay;
-                continue;
-            }
-
-            remaining -= dt;
-            // Cota: un frame largo (carga de chunks, alt-tab) puede acumular
-            // medio segundo, y escupir veinte slots de golpe es peor que
-            // perder repeticiones.
-            for (int i = 0; i < 4 && remaining <= 0f; i++)
-            {
-                action.Execute(capi);
-                remaining += RepeatInterval;
-            }
-            repeatIn[btn] = remaining > 0f ? remaining : RepeatInterval;
+            int times = repeat.Repeats(btn, down: true,
+                                       wasDown: previous.IsDown(btn), dt);
+            for (int i = 0; i < times; i++) action.Execute(capi);
         }
     }
 
@@ -210,7 +195,7 @@ public sealed class ButtonMapper
     // sin esto el edge de release se perdería y la tecla quedaría latcheada.
     public void ReleaseHolds()
     {
-        repeatIn.Clear();
+        repeat.Clear();
         if (heldByButton.Count == 0) return;
         // Vaciar primero, soltar después: mismo motivo que en
         // ApplyHoldReleases — ReleaseHold sale al engine y una reentrada no

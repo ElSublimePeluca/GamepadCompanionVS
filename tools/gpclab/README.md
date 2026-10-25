@@ -86,6 +86,16 @@ nadie ejercita a mano y que ya costaron bugs reales:
   la rueda del preset nuevo, que vive en DPad ↑: un toque es del cursor y mantenerlo 0,4 s la
   abre, también si el menú se cierra en el medio de la espera, pero nunca con el teclado
   virtual abierto ni desde un botón que ya venía apretado.
+- **Mantener un botón repite.** Los tiempos (el toque, otra a los 0,4 s y después una cada
+  0,12 s, con tope por frame largo), compartidos por el hotbar y el DPad en los menús y en el
+  teclado virtual. Que DPad ↑ no repita en un menú cuando es la rueda (mantenerlo la abre), y
+  que nada se ponga a repetir solo desde un botón que venía apretado de antes: hasta 1.16.0,
+  cerrar un menú con DPad ← apretado en la clásica recorría el hotbar sin que nadie apretara.
+  El hotbar se cuenta con un `capi` falso que anota cada `World` que se le pide, porque
+  `DispatchProxy` no puede imitar `IClientPlayer`.
+- **L3/R3 con un menú abierto.** Son Ctrl-clic y Shift-clic aparte de correr/agacharse:
+  arrancan apagados en cada menú, se tiran al cerrarlo, no cambian lo del mundo, y agacharse
+  prendido no convierte los clics del inventario en Shift+clic.
 - **El salto de A no se dispara al cerrarse un diálogo.** Varios diálogos del juego cierran en
   el MouseDOWN (`GuiDialogToolMode`, el selector de recetas del knapping), así que el frame
   siguiente encontraba A todavía apretada y con permiso de saltar: elegir un modo de

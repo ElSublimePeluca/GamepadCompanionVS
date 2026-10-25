@@ -12,12 +12,12 @@ Soporte nativo de gamepad para [Vintage Story](https://www.vintagestory.at/) 1.2
 - **Acciones contextuales**: B cierra el dialog abierto o suelta el item activo según contexto; A salta (siempre); X/Y/Back/Start mapeados a tool mode, inventario, mapa, menú.
 - **Rueda radial** de 12 slots configurables (mantener LB o DPad ↑ según la disposición, + stick derecho; también con un menú abierto). Defaults para Personaje, Chat, Manual, Configurar, Teclado virtual; el resto se asigna desde el dialog.
 - **Dos disposiciones de botones**, clásica (1.13) y nueva (1.14), intercambiables desde la tab Botones. Al actualizar se pregunta una vez; cambiarlas no pisa lo que hayas asignado a mano.
-- **Cursor virtual sobre GUIs**: cuando hay un dialog modal abierto aparece un cursor amarillo. El stick derecho lo mueve libre, como un mouse; el DPad lo hace saltar al slot, receta, pestaña o botón más cercano en esa dirección — pensado para navegar inventarios rápido. RT o A hacen clic izquierdo y LT clic derecho.
-- **Toggles de agacharse y correr** con L3/R3, indicador en HUD esquina superior derecha (si el minimapa está pinneado ahí, el indicador se acomoda justo debajo). Son las teclas Shift y Ctrl del juego, así que además de agacharse y correr sirven de modificador para los clicks: shift+click en inventario, ctrl+click para colocar, etc.
+- **Cursor virtual sobre GUIs**: cuando hay un dialog modal abierto aparece un cursor amarillo. El stick derecho lo mueve libre, como un mouse; el DPad lo hace saltar al slot, receta, pestaña o botón más cercano en esa dirección, y mantenido sigue saltando — pensado para navegar inventarios rápido. RT o A hacen clic izquierdo y LT clic derecho.
+- **Toggles de agacharse y correr** con L3/R3, indicador en HUD esquina superior derecha (si el minimapa está pinneado ahí, el indicador se acomoda justo debajo). Son las teclas Shift y Ctrl del juego, así que además de agacharse y correr sirven de modificador para los clicks: ctrl+click para colocar, etc. Con un menú abierto L3/R3 son **Ctrl-clic y Shift-clic** y no tocan correr/agacharse: R3 y después A sobre un slot lo manda al otro inventario, como Shift+clic con el teclado.
 - **Modo precisión** con DPad ← (DPad ↑ en la clásica): divide la sensibilidad de cámara por una fracción (default 0.3x) para apuntar bloques específicos.
 - **Acciones compuestas**: una sola slot del radial puede ejecutar varias acciones en secuencia.
 - **Inyección de teclas individuales** (`KeyPressAction`): bindeás cualquier tecla del teclado a un slot/botón del gamepad. Útil para hotkeys que no aparecen en la lista vanilla.
-- **Teclado virtual on-screen** para tipear comandos y chat con el gamepad. QWERTY + `/` `.` para `/comandos`. DPad navega, A escribe, B cierra. Se abre solo cuando abrís el manual desde el mando en la página de búsqueda, y se cierra con él (se apaga en la tab Sensibilidad).
+- **Teclado virtual on-screen** para tipear comandos y chat con el gamepad. QWERTY + `/` `.` para `/comandos`. DPad navega (mantenido recorre), A escribe, B cierra. Se abre solo cuando abrís el manual desde el mando en la página de búsqueda, y se cierra con él (se apaga en la tab Sensibilidad).
 - **Íconos del mando en las ayudas del juego**: el cartel que aparece al mirar un bloque, el hint del ítem en mano, el manual y los tooltips muestran el botón del mando en vez de la tecla o el ícono de mouse. Se elige el estilo (Xbox / PlayStation / Nintendo) o se deja en automático, que lo deduce del mando conectado. Ver [Íconos en las ayudas](#íconos-en-las-ayudas).
 - **Editor in-game** (`.gpconfig` o tecla Insert por default): tabs para Rueda, Botones del gamepad, Sensibilidad y Ayudas. Persistencia automática a JSON.
 
@@ -115,8 +115,8 @@ cambiar de disposición nunca borra configuración.
 | LT        | Click derecho / interactuar / colocar | igual |
 | Back      | Mapa | igual |
 | Start     | Menú de pausa | igual |
-| L3        | Toggle correr (Ctrl) | igual |
-| R3        | Toggle agacharse (Shift) | igual |
+| L3        | Toggle correr (Ctrl); en un menú, Ctrl-clic | igual |
+| R3        | Toggle agacharse (Shift); en un menú, Shift-clic | igual |
 | DPad ↑    | **abrir la rueda** (hold) | Toggle modo precisión |
 | DPad ↓    | Sentarse (la tecla de `sitdown`, G por default) | igual |
 | DPad ←    | Toggle modo precisión | Hotbar slot anterior |
@@ -127,19 +127,32 @@ vez, al entrar al mundo, cuál preferís. Una instalación nueva arranca con la 
 El botón que abre la rueda queda reservado: no ejecuta binding ni default, y la tab Botones
 muestra esa fila como "Rueda radial (mantener)" para que se vea dónde quedó.
 
-Con un dialog abierto aparece el cursor virtual y cambian dos cosas: el **stick derecho** mueve el
-cursor libre, como un mouse, y el **DPad** deja de hacer lo de la tabla —y también lo que le hayas
+Con un dialog abierto aparece el cursor virtual y cambian tres cosas: el **stick derecho** mueve el
+cursor libre, como un mouse; el **DPad** deja de hacer lo de la tabla —y también lo que le hayas
 asignado vos, porque ahí sólo navega— y salta al slot, receta, pestaña o botón más cercano en esa
-dirección. Una tecla que estabas manteniendo con el DPad desde antes de abrir el menú sigue apretada
-hasta que soltás el botón. RT o A hacen clic izquierdo donde está el cursor (son
-el mismo botón, así que apretar los dos no da dos clics) y LT hace clic derecho. Si le asignaste
-algo a A desde `.gpconfig`, A hace eso y el clic queda en RT. En el mapa a pantalla completa, DPad
-↑/↓ hacen zoom. En los menús que no tienen slots ni botones del juego, como los hechos con ImGui (el
-de xSkills), el DPad mueve el cursor de a un paso y los clics también les llegan.
+dirección, y si lo mantenés sigue saltando, con los mismos tiempos que el hotbar en los bumpers; y
+**L3/R3** pasan a ser Ctrl-clic y Shift-clic (ver abajo). Una tecla que estabas manteniendo con el
+DPad desde antes de abrir el menú sigue apretada hasta que soltás el botón. RT o A hacen clic
+izquierdo donde está el cursor (son el mismo botón, así que apretar los dos no da dos clics) y LT
+hace clic derecho. Si le asignaste algo a A desde `.gpconfig`, A hace eso y el clic queda en RT. En
+el mapa a pantalla completa, DPad ↑/↓ hacen zoom, y mantenido sigue. En los menús que no tienen
+slots ni botones del juego, como los hechos con ImGui (el de xSkills), el DPad mueve el cursor de a
+un paso y los clics también les llegan.
+
+**Shift-clic y Ctrl-clic en los menús.** Con un menú abierto, R3 prende Shift-clic y L3 Ctrl-clic,
+sólo para los clics; el HUD cambia CORRER y AGACHARSE por CTRL-CLIC y SHIFT-CLIC mientras dure el
+menú. Con Shift-clic prendido, A, RT o LT sobre un slot lo mandan al otro inventario, y sobre la
+salida del crafteo craftean todo lo que alcance, igual que Shift+clic con el teclado. Siguen
+prendidos mientras quede algún menú abierto, así que se pueden mover varios ítems seguidos, y se
+apagan solos al cerrarlo. Correr y agacharse no se tocan: al cerrar el menú están como los dejaste.
+Con el **modo de mouse inmersivo** del juego, un cofre o el inventario no se quedan con el mouse
+(la cámara sigue siendo tuya), así que ahí L3/R3 siguen siendo correr y agacharse, que también
+hacen Ctrl-clic y Shift-clic: lo mismo que Shift y Ctrl con el teclado en ese modo.
 
 La rueda también se abre con un menú abierto. En la clásica no cambia nada: LB. En la nueva, DPad ↑
 es a la vez la rueda y "subir" en el menú, así que ahí un toque mueve el cursor y **mantenerlo 0,4 s**
-abre la rueda. Sirve, por ejemplo, para abrir el inventario estando en un cofre, o el teclado virtual
+abre la rueda; por eso, en la nueva, ↑ es la única dirección que no se repite al mantenerla en un
+menú. Sirve, por ejemplo, para abrir el inventario estando en un cofre, o el teclado virtual
 estando en el chat (el chat enfocado cuenta como menú). Con el teclado virtual abierto el DPad es
 todo del teclado y la rueda no se abre.
 

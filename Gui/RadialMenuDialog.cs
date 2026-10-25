@@ -51,9 +51,9 @@ public sealed class RadialMenuDialog : HudElement
 
     // Cuánto hay que mantener el botón para abrir la rueda cuando el toque es
     // de otro (WheelOpening.OnHold). El mismo número que el retardo de
-    // repetición del hotbar (ButtonMapper.RepeatDelay), por la misma razón:
-    // más largo que cualquier toque, y lo bastante corto para no sentirse
-    // como una espera.
+    // repetición del hotbar y del D-pad en los menús (HoldRepeat.Delay), por la
+    // misma razón: más largo que cualquier toque, y lo bastante corto para no
+    // sentirse como una espera.
     internal const float HoldToOpen = 0.40f;
 
     // Cuánto lleva apretado el botón desde un flanco que todavía no abrió la

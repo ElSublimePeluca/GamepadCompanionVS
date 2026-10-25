@@ -28,13 +28,17 @@ public sealed class WorldMapZoomMapper
     // Retorna true si el WorldMap full-screen está abierto y se debe saltar
     // el step DPad↑/↓ del cursor virtual (porque ya hicimos zoom con esos
     // mismos presses).
-    public bool Apply(GamepadState current, GamepadState previous)
+    //
+    // Un "clic" de la rueda del mouse por pulsación, y mantener ↑/↓ repite
+    // (MenuDPad): es como girar la rueda sin parar. Salvo ↑ en la disposición
+    // nueva, que mantenido abre la rueda radial y por eso no repite.
+    public bool Apply(DPadPresses presses)
     {
         var dialog = FindWorldMapFullScreen();
         if (dialog is null) return false;
 
-        if (current.WasPressed(GamepadButton.DPadUp,   previous)) Emit(dialog, +1);
-        if (current.WasPressed(GamepadButton.DPadDown, previous)) Emit(dialog, -1);
+        for (int i = 0; i < presses.Up; i++)   Emit(dialog, +1);
+        for (int i = 0; i < presses.Down; i++) Emit(dialog, -1);
         return true;
     }
 
