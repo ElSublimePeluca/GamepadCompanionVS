@@ -1,5 +1,5 @@
 GamepadCompanion — descripción para la página de ModDB
-(en inglés, como la original; parte de la descripción anterior con lo de 1.15.0
+(en inglés, como la original; parte de la descripción anterior con lo de 1.17.0
 integrado. Los cambios respecto de la versión previa están listados al final de
 este archivo, después de la línea de corte, para que puedas revisarlos — esa
 parte NO va a la página.)
@@ -17,9 +17,9 @@ Full native gamepad support for Vintage Story 1.22+, designed as a client-side m
 - **Two button layouts**, and you pick. The current one puts hotbar navigation on the bumpers (hold one to run through it), the radial menu on D-Pad ↑ and precision mode on D-Pad ←; the classic one is the pre-1.14 arrangement, with the wheel on LB and the hotbar on D-Pad ←/→. If you already had the mod installed it keeps the classic one and asks you once, in game and answerable with the controller; you can switch whenever you like from the Buttons tab. A layout only supplies the defaults, so switching never touches anything you assigned by hand.
 - **12-slot radial menu** (hold LB or D-Pad ↑, depending on the layout, plus the right stick). It opens over menus too; there, on the new layout, a tap of D-Pad ↑ moves the cursor and holding it opens the wheel. Defaults to Character, Chat, Handbook, Settings, and Virtual Keyboard; the remaining slots are assignable from the in-game dialog.
 - **Contextual button mapping**: B closes the open dialog or drops the active item depending on context; A jumps; X/Y/Back/Start mapped to tool mode, inventory, map, and pause menu.
-- **Virtual cursor over GUIs**: when a modal dialog is open, a yellow cursor appears. The right stick moves it freely, like a mouse; the DPad jumps it to the nearest slot, recipe, tab or button in that direction for fast inventory navigation. RT or A left-click (they count as one button), LT right-clicks.
+- **Virtual cursor over GUIs**: when a modal dialog is open, a yellow cursor appears. The right stick moves it freely, like a mouse; the DPad jumps it to the nearest slot, recipe, tab or button in that direction, and keeps jumping while you hold it, for fast inventory navigation. RT or A left-click (they count as one button), LT right-clicks.
 - **World map zoom with the D-Pad**: with the fullscreen map open, D-Pad ↑/↓ zooms in/out (one mouse-wheel notch per press) while ←/→ keeps moving the cursor for clicking waypoints.
-- **Sneak and sprint toggles** via L3/R3 with a HUD indicator in the top-right corner. They are the game's Shift and Ctrl, so they double as the click modifier: shift-click in inventory, ctrl-click placement, and anything else a mod hangs off them.
+- **Sneak and sprint toggles** via L3/R3 with a HUD indicator in the top-right corner. They are the game's Shift and Ctrl, so they double as the click modifier: ctrl-click placement, and anything else a mod hangs off them. With a menu open they switch Ctrl-click and Shift-click instead, leaving sprint and sneak alone: R3 and then A on a slot sends the item to the other inventory, like shift-click on a keyboard.
 - **Precision mode** reduces camera sensitivity by a configurable factor for aiming at specific blocks. It sits on D-Pad ← (D-Pad ↑ on the classic layout) and, like everything else, can be moved to another button or into the wheel.
 - **Composite actions**: a single radial slot can execute several actions in sequence.
 - **Per-key injection** (`KeyPressAction`): bind any keyboard key to a slot or gamepad button — useful for hotkeys not in the vanilla list.
@@ -85,14 +85,18 @@ The four PlayStation face symbols are drawn by the mod as vector shapes; no thir
 ================================================================================
 CAMBIOS RESPECTO DE LA DESCRIPCIÓN ANTERIOR (no va a la página)
 
-  1. La viñeta de la rueda suma una frase: ahora también se abre sobre los
-     menús, y en la disposición nueva ahí hay que mantener D-Pad ↑ porque el
-     toque mueve el cursor. Es lo único que se agregó.
+  1. Viñeta del cursor virtual: suma que el D-Pad mantenido sigue saltando
+     ("and keeps jumping while you hold it").
 
-  Nada más se tocó, y ninguna frase había quedado falsa. Lo demás de 1.15.0 (el
-  D-pad que en un menú ya no ejecuta lo asignado, B que al cancelar la rueda
-  tiraba el ítem, el glifo LB de la rueda en la disposición nueva) la
-  descripción no lo mencionaba; va sólo en el changelog. Compatibilidad, Steam
+  2. Viñeta de L3/R3: decía que, por ser Shift y Ctrl, servían de
+     "shift-click in inventory", y eso nunca anduvo: el toggle se suspendía
+     con el menú abierto. Desde 1.17.0 el shift-clic se hace con R3 dentro del
+     menú, aparte de agacharse, así que "shift-click in inventory" sale de la
+     lista de modificadores y se suma una frase con lo de los menús.
+
+  Nada más se tocó. La viñeta del zoom del mapa ("one mouse-wheel notch per
+  press") sigue siendo cierta y quedó igual, aunque ahora mantener el D-Pad
+  repite. La 1.16.0 no había cambiado la descripción. Compatibilidad, Steam
   Input, el disclaimer y los créditos quedaron palabra por palabra.
 
   Sigue para revisar, sin tocar (viene de la 1.13.1): el disclaimer dice "no

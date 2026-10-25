@@ -1,0 +1,56 @@
+GamepadCompanion v1.17.0
+
+Menus: hold the D-pad to keep moving
+
+  Asked for by pngwn: on the hotbar you can hold a bumper to run through the
+  slots, and moving through a menu with the D-pad should work the same way.
+
+  With a menu open, holding a D-pad direction now keeps the cursor jumping to
+  the next slot, recipe or button that way, with the same timing as the
+  hotbar: one jump on the press, the next after 0.4 seconds, then about eight
+  a second. Holding also keeps zooming the fullscreen map with D-pad up/down,
+  and keeps moving across the virtual keyboard.
+
+  The exception is D-pad up on the new layout. Since 1.15.0, holding it in a
+  menu opens the radial menu, and it still does, so up is the one direction
+  that does not repeat there; a tap still moves the cursor. The classic
+  layout has the wheel on LB, and all four directions repeat.
+
+Menus: L3 and R3 are Ctrl-click and Shift-click
+
+  Also pngwn's: on a keyboard, shift-clicking an item sends it to the other
+  inventory, from a chest to your backpack, from the backpack to the hotbar,
+  and back. With the controller, R3 showed "(SNEAK)" in the corner but the
+  click came out plain. And pressing L3 or R3 in a menu changed whether you
+  would be sprinting or sneaking once you closed it.
+
+  The sprint and sneak toggles are paused while a menu is open, so the Shift
+  and Ctrl they stand for never reached your clicks. Now, with a menu open,
+  R3 turns Shift-click on and off, and L3 Ctrl-click, for your clicks only;
+  the corner indicator reads SHIFT-CLICK and CTRL-CLICK for as long as the
+  menu is up. With Shift-click on, A, RT or LT on a slot sends the item to the
+  other inventory, and on the crafting output crafts as many as you have
+  materials for, the same as shift-click on a keyboard. It stays on while any
+  menu is open, so you can move several items in a row, and turns itself off
+  when you close the menu. Sprint and sneak are left alone: once the menu is
+  closed, they are as you left them.
+
+  With the game's Immersive Mouse Mode on, a chest or your inventory leaves
+  the camera to you instead of taking the mouse. There L3 and R3 stay sprint
+  and sneak, which also ctrl-click and shift-click, the same as Ctrl and
+  Shift on a keyboard in that mode.
+
+Fixes
+
+- Classic layout: closing a menu while still holding D-pad left or right
+  started scrolling through the hotbar on its own after 0.4 seconds, even
+  though the press had gone to the menu. A held button now repeats only
+  after a fresh press.
+
+- With the controller disconnected, the corner indicator kept showing sprint
+  or sneak as active although neither was being applied. A toggle that is on
+  but not being applied now shows in parentheses.
+
+Credits
+
+  Thanks to pngwn, for both requests.
