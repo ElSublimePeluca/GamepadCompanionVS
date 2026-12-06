@@ -11,7 +11,7 @@ namespace GamepadCompanion.Input;
 // botones 0..10 en orden A,B,X,Y,LB,RB,Back,Start,Guide,L3,R3,
 // axes 0..5 en orden LX,LY,LT,RX,RY,RT, dpad como axes 6/7 o como hat 0.
 //
-// Detecta cinco layouts distintos vía firma:
+// Detecta estos layouts, por firma o por nombre:
 //   Xpad        — Linux xpad clásico. Default fallback.
 //                 axes: LX,LY,LT,RX,RY,RT (0..5)
 //                 buttons: A,B,X,Y,LB,RB,Back,Start,Guide,L3,R3 (0..10)
@@ -75,6 +75,27 @@ namespace GamepadCompanion.Input;
 //                 (RT físico=a4, LT físico=a5), ver el switch en PollRaw.
 //                 buttons: A,B,_,X,Y,_,LB,RB,LT_btn,RT_btn,Back,Start,Guide,
 //                 L3,R3 (0..14). D-pad vía hat 0 (solo 6 axes).
+//   LibVirtualHidXbox — el mando virtual de Xbox de libvirtualhid, la librería
+//                 con la que Sunshine crea los mandos desde fines de 2026.
+//                 Visto con Sunshine 2026.1127 en Linux y Moonlight en la Steam
+//                 Deck: "Sunshine (libvirtualhid) X-Box Series Controller",
+//                 GUID 050000005e040000130b000013050000. Copia VID/PID/versión
+//                 y reporte de un Xbox Series por Bluetooth, así que los
+//                 botones traen los mismos huecos que XboxBtHid (y que la línea
+//                 de SDL_GameControllerDB de ese GUID). Pero su descriptor
+//                 rotula los ejes a su manera, con el stick derecho en Rx/Ry y
+//                 los gatillos en Z/Rz, y quedan en el orden de xpad. Por forma
+//                 (gatillos en a2/a5 + 15 botones reales) caía en SonyDs: Y
+//                 hacía de LB, Start de L3 y el botón Xbox de R3, y LB, RB, L3
+//                 y R3 no hacían nada. Los perfiles 360/One/Series de la
+//                 librería salen todos así, por uhid o por uinput.
+//                 Firma: "libvirtualhid" en el nombre + vendor 0x045E + bus
+//                 Bluetooth en el GUID, o sea solo Linux (ver
+//                 IsLibVirtualHidXbox). A sus perfiles de PS4/PS5 (vendor de
+//                 Sony), Switch Pro (Nintendo) y genérico (0x1209) no los
+//                 toca: siguen por la detección de siempre.
+//                 axes: LX,LY,LT,RX,RY,RT (0..5) — igual a xpad
+//                 buttons: los de XboxBtHid. D-pad vía hat 0.
 //   XdGamepad   — SHANWAN PS3-DInput "X-D GamePad" (vendor 0x2563). Modo
 //                 secundario del control de pngwn (modelo desconocido, con
 //                 lightbar verde/rojo/azul indicando modo): apretando Home
@@ -104,10 +125,13 @@ public sealed class GlfwGamepadProvider : IGamepadProvider
     // versión digital (BTN_TL2/BTN_TR2).
     private const int SonyDsMinRealButtons = 13;
     private const int SonyVendorId = 0x054C;
+    private const int MicrosoftVendorId = 0x045E;
+    private const int BluetoothBus = 0x05;
 
     private enum AxisLayout
     {
         Unknown, Xpad, Ds4Amazon, SonyDs, WinXInput, XdGamepad, XboxBtHid,
+        LibVirtualHidXbox,
     }
 
     // bit-index (orden GamepadButton) → raw button index. 11 entradas:
@@ -144,8 +168,10 @@ public sealed class GlfwGamepadProvider : IGamepadProvider
         0,  1,  2,  3,  4,  5,  8,  9, -1, 10, 11,
     };
     // Xbox por Bluetooth vía hid-generic: huecos en raw 2 y 5, y los triggers
-    // digitales en raw 8/9 quedan fuera del map (ya vienen por a4/a5).
-    private static readonly int[] XboxBtHidButtonMap = {
+    // digitales en raw 8/9 quedan fuera del map (ya vienen por a4/a5). Es
+    // también el de LibVirtualHidXbox, que deja vacíos esos cuatro. Internal
+    // para que gpclab lo compare con la línea de SDL del Xbox Series por BT.
+    internal static readonly int[] XboxBtHidButtonMap = {
         0,  1,  3,  4,  6,  7, 10, 11, 12, 13, 14,
     };
 
@@ -184,14 +210,16 @@ public sealed class GlfwGamepadProvider : IGamepadProvider
     public bool IsConnected => joystickId.HasValue;
     public string? DeviceName { get; private set; }
 
-    // Se calcula al SELECCIONAR el device y no dentro de DetectLayout, aunque
-    // ahí ya se computaba uno: DetectLayout tiene cinco early-returns por
-    // nombre antes de mirar el GUID, así que para cinco de los siete caminos de
-    // detección — incluido el GameSir Cyclone 2 por USB — el vendor nunca se
-    // llegaba a computar. Y DetectLayout es sticky, o sea que no hay segunda
-    // oportunidad. Acá pasa por AcceptGamepad, que es el único embudo por el
-    // que entra un device, sea por autodetección o por .gpdevice.
+    // Se calcula al SELECCIONAR el device y no dentro de DetectLayout: ahí
+    // varios caminos salen antes de mirar el GUID (por nombre o por firma de
+    // ejes, incluido el GameSir Cyclone 2 por USB), y DetectLayout es sticky,
+    // o sea que no hay segunda oportunidad. Acá pasa por AcceptGamepad, que es
+    // el único embudo por el que entra un device, sea por autodetección o por
+    // .gpdevice. Por lo mismo se guarda el GUID entero: DetectLayout lo usa
+    // para LibVirtualHidXbox sin volver a pedírselo a GLFW, que en 3.4 de paso
+    // pollea el device (y puede invalidar el puntero de ejes que tiene en mano).
     public int VendorId { get; private set; }
+    private string deviceGuid = string.Empty;
     public string? PreferredDeviceName { get; set; }
 
     public GlfwGamepadProvider(ILogger logger)
@@ -281,7 +309,8 @@ public sealed class GlfwGamepadProvider : IGamepadProvider
     {
         joystickId = jid;
         DeviceName = name;
-        VendorId = VendorIdFromGuid(GLFW.GetJoystickGUID(jid) ?? string.Empty);
+        deviceGuid = GLFW.GetJoystickGUID(jid) ?? string.Empty;
+        VendorId = VendorIdFromGuid(deviceGuid);
         manualSelection = manual;
         pollsSinceConnect = 0;
         pinnedPollsSinceConnect = 0;
@@ -343,6 +372,22 @@ public sealed class GlfwGamepadProvider : IGamepadProvider
     private static bool IsXdGamepadName(string name) =>
         name.Contains("X-D GamePad", StringComparison.OrdinalIgnoreCase) ||
         name.Contains("SHANWAN",     StringComparison.OrdinalIgnoreCase);
+
+    // libvirtualhid nombra sus mandos "(libvirtualhid) X-Box Series Controller"
+    // y el host le antepone el suyo ("Sunshine "). El vendor deja afuera los
+    // perfiles de Sony y el genérico de la misma librería, que no traen este
+    // layout. El bus lo limita a Linux, que es donde está verificado: es el
+    // único sistema donde GLFW pone el bus real en el GUID, y libvirtualhid
+    // declara Bluetooth (0x05) en sus tres perfiles de Xbox, por uhid o por
+    // uinput. En Windows libvirtualhid los registra para XInput (GUID
+    // "xinput", sin vendor) y en macOS el GUID dice 0x03, así que ahí no
+    // cambia nada. Y en macOS hace falta: el mismo mando llega con nombre y
+    // vendor iguales, pero con los botones en otro orden. Internal y pura para
+    // probarla en gpclab.
+    internal static bool IsLibVirtualHidXbox(string name, string guid) =>
+        BusFromGuid(guid) == BluetoothBus
+        && VendorIdFromGuid(guid) == MicrosoftVendorId
+        && name.Contains("libvirtualhid", StringComparison.OrdinalIgnoreCase);
 
     private unsafe GamepadState PollRaw(int jid)
     {
@@ -410,6 +455,10 @@ public sealed class GlfwGamepadProvider : IGamepadProvider
             case AxisLayout.SonyDs:
                 idxLT = 2; idxRT = 5; idxRX = 3; idxRY = 4;
                 break;
+            case AxisLayout.LibVirtualHidXbox:
+                // Botones de Xbox por BT, pero ejes de xpad: no va con XboxBtHid.
+                idxLT = 2; idxRT = 5; idxRX = 3; idxRY = 4;
+                break;
             case AxisLayout.WinXInput:
                 idxLT = 4; idxRT = 5; idxRX = 2; idxRY = 3;
                 break;
@@ -459,19 +508,24 @@ public sealed class GlfwGamepadProvider : IGamepadProvider
     //      nombre porque tiene solo 4 axes (no hay firma de ejes que sirva).
     //   2. Nombre matchea GameSir/Chicken Run → SonyDs. Es el atajo para el
     //      Cyclone 2 por USB, donde el nombre trae al fabricante; por
-    //      Bluetooth el nombre es genérico y lo agarra el paso 6.
-    //   3. a3 Y a4 ambos < -0.9 al primer poll → Ds4Amazon. Los dos triggers
+    //      Bluetooth el nombre es genérico y lo agarra el paso 7.
+    //   3. Nombre con "libvirtualhid" + vendor Microsoft + bus Bluetooth →
+    //      LibVirtualHidXbox (solo Linux, ver IsLibVirtualHidXbox).
+    //      Por nombre porque en los ejes es igual a un DualShock en Linux (la
+    //      forma del paso 7 se lo quedaba), y antes de las firmas de ejes para
+    //      que un stick a fondo al conectar no lo mande a otro layout.
+    //   4. a3 Y a4 ambos < -0.9 al primer poll → Ds4Amazon. Los dos triggers
     //      están signed en posiciones 3/4 y en reposo reportan -1.
-    //   4. Lo mismo que 5 pero con btnCount >= 15 → XboxBtHid.
-    //   5. a4 < -0.9 pero a3 NO < -0.9 al primer poll → WinXInput. Solo LT
+    //   5. Lo mismo que 6 pero con btnCount >= 15 → XboxBtHid.
+    //   6. a4 < -0.9 pero a3 NO < -0.9 al primer poll → WinXInput. Solo LT
     //      está signed a -1 (RY=a3 está en 0 al reposo). El check de a3 alto
     //      excluye Ds4Amazon (donde a3 también está en -1).
-    //   6. Vendor Sony en el GUID, o la forma del DualShock en Linux: 6 axes
+    //   7. Vendor Sony en el GUID, o la forma del DualShock en Linux: 6 axes
     //      con triggers signed en a2/a5 (igual que xpad) pero 13 botones
     //      reales en vez de 11. Va DESPUÉS de Ds4Amazon a propósito: ese
     //      clon también se hace pasar por Sony, y se distingue solo por los
     //      ejes (triggers en a3/a4 en vez de a2/a5).
-    //   7. Default → Xpad. Logueamos los ejes para diagnóstico de layouts
+    //   8. Default → Xpad. Logueamos los ejes para diagnóstico de layouts
     //      futuros que caigan acá sin firma conocida.
     private unsafe void DetectLayout(int jid, float* axsPtr, int axsCount, int btnCount,
                                      string deviceName)
@@ -497,6 +551,18 @@ public sealed class GlfwGamepadProvider : IGamepadProvider
             rtRangeSigned = true;
             logger.Notification(
                 $"GamepadCompanion: detected SonyDs layout by name " +
+                $"(btnCount={btnCount}, axes={axesDump})");
+            return;
+        }
+
+        if (IsLibVirtualHidXbox(deviceName, deviceGuid))
+        {
+            layout = AxisLayout.LibVirtualHidXbox;
+            ltRangeSigned = true;
+            rtRangeSigned = true;
+            logger.Notification(
+                $"GamepadCompanion: detected LibVirtualHidXbox layout by name + " +
+                $"Bluetooth bus + vendor 0x{VendorId:X4} " +
                 $"(btnCount={btnCount}, axes={axesDump})");
             return;
         }
@@ -584,6 +650,20 @@ public sealed class GlfwGamepadProvider : IGamepadProvider
             : 0;
     }
 
+    // El bus va en los bytes 0-1, también little-endian: "0500..." = 0x0005,
+    // Bluetooth. Solo en Linux es el bus de verdad (GLFW lo saca de evdev). En
+    // macOS y en DirectInput GLFW escribe 0x03, salvo que el device no tenga
+    // vendor/product: ahí arma el GUID con "0500" y el nombre, así que el
+    // vendor sale de letras y no coincide. En XInput el GUID arranca con
+    // "xinput" en ASCII.
+    private static int BusFromGuid(string guid)
+    {
+        if (guid.Length < 4) return 0;
+        return TryHexByte(guid, 2, out int hi) && TryHexByte(guid, 0, out int lo)
+            ? (hi << 8) | lo
+            : 0;
+    }
+
     private static bool TryHexByte(string s, int at, out int value) =>
         int.TryParse(s.AsSpan(at, 2),
                      System.Globalization.NumberStyles.HexNumber,
@@ -614,6 +694,7 @@ public sealed class GlfwGamepadProvider : IGamepadProvider
             AxisLayout.WinXInput  => WinXInputButtonMap,
             AxisLayout.XdGamepad  => XdGamepadButtonMap,
             AxisLayout.XboxBtHid  => XboxBtHidButtonMap,
+            AxisLayout.LibVirtualHidXbox => XboxBtHidButtonMap,
             _                     => null,
         };
 
@@ -709,6 +790,7 @@ public sealed class GlfwGamepadProvider : IGamepadProvider
         joystickId = null;
         DeviceName = null;
         VendorId = 0;
+        deviceGuid = string.Empty;
         pollsWithoutGamepad = 0;
         ltRangeSigned = false;
         rtRangeSigned = false;

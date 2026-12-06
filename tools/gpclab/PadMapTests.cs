@@ -4,7 +4,7 @@ using GamepadCompanion.Input;
 
 namespace GamepadCompanion.Lab;
 
-// Los mapas de botones de los layouts de PS4, contra SDL_GameControllerDB.
+// Los mapas de botones de los layouts, contra SDL_GameControllerDB.
 //
 // El mod lee el joystick crudo y trae sus propios mapas, pero la referencia de
 // qué botón crudo es cuál sigue siendo SDL (es la base que GLFW lleva adentro
@@ -43,14 +43,57 @@ internal static class PadMapTests
         "lefttrigger:a2,leftx:a0,lefty:a1,rightshoulder:b5,rightstick:b12,righttrigger:a5," +
         "rightx:a3,righty:a4,start:b9,x:b3,y:b2,platform:Linux,";
 
+    // Xbox Series por Bluetooth en Linux (hid-generic). Es también el GUID
+    // exacto del mando virtual de Sunshine con libvirtualhid, que copia
+    // VID/PID/versión del real. Los ejes de esta línea son los del mando real
+    // (rightx:a2, lefttrigger:a5); el virtual los trae en el orden de xpad, y
+    // por eso tiene layout propio aunque comparta los botones.
+    private const string XboxSeriesBtLinux =
+        "050000005e040000130b000013050000,Xbox Series Controller,a:b0,b:b1,back:b10," +
+        "dpdown:h0.4,dpleft:h0.8,dpright:h0.2,dpup:h0.1,guide:b12,leftshoulder:b6," +
+        "leftstick:b13,lefttrigger:a5,leftx:a0,lefty:a1,misc1:b15,rightshoulder:b7," +
+        "rightstick:b14,righttrigger:a4,rightx:a2,righty:a3,start:b11,x:b3,y:b4," +
+        "platform:Linux,";
+
     public static int Run()
     {
-        Console.WriteLine("\n  mapas de botones de PS4 contra SDL_GameControllerDB");
+        Console.WriteLine("\n  mapas de botones contra SDL_GameControllerDB");
 
         Expect("Ds4Amazon = DS4 en Windows (DirectInput)",
                GlfwGamepadProvider.Ds4AmazonButtonMap, Ds4Windows);
         Expect("SonyDs = DS4 en Linux con el driver Sony",
                GlfwGamepadProvider.SonyDsButtonMap, Ds4LinuxSonyDriver);
+        Expect("XboxBtHid = Xbox Series por BT en Linux (y el virtual de Sunshine)",
+               GlfwGamepadProvider.XboxBtHidButtonMap, XboxSeriesBtLinux);
+
+        // Sunshine desde la Deck (6-dic): el virtual de libvirtualhid caía en
+        // SonyDs por la forma, y Start corría, Y pasaba el hotbar y LB/RB/L3/R3
+        // no hacían nada. Nombres y GUIDs: los de los perfiles de la librería
+        // (el del Series, tal cual salió en el log).
+        const string series = "Sunshine (libvirtualhid) X-Box Series Controller";
+        Check("el Series de libvirtualhid en Linux es LibVirtualHidXbox",
+              GlfwGamepadProvider.IsLibVirtualHidXbox(series, "050000005e040000130b000013050000"));
+        Check("el 360 de libvirtualhid (uinput, 045E:028E por BT) también: mismos huecos",
+              GlfwGamepadProvider.IsLibVirtualHidXbox(
+                  "Sunshine (libvirtualhid) X-Box 360 Controller", "050000005e0400008e02000014010000"));
+        // En Linux el PS4 de libvirtualhid se llama "Wireless Controller"; acá
+        // va con el nombre de la librería para probar que lo saca el vendor.
+        Check("un perfil de libvirtualhid con vendor de Sony (el PS4) no",
+              !GlfwGamepadProvider.IsLibVirtualHidXbox(
+                  "Sunshine (libvirtualhid) PS4 Controller", "050000004c050000c405000000010000"));
+        Check("el genérico de libvirtualhid (1209:0001, orden de xpad) no",
+              !GlfwGamepadProvider.IsLibVirtualHidXbox(
+                  "Sunshine (libvirtualhid) Generic Controller", "03000000091200000100000001000000"));
+        Check("un Xbox Series de verdad por BT no (ese entra por ejes a XboxBtHid)",
+              !GlfwGamepadProvider.IsLibVirtualHidXbox(
+                  "Xbox Wireless Controller", "050000005e040000130b000013050000"));
+        Check("en Windows no cambia nada: XInput no trae vendor en el GUID",
+              !GlfwGamepadProvider.IsLibVirtualHidXbox(series, "78696e70757401000000000000000000"));
+        Check("en macOS tampoco: ahí GLFW escribe bus 0x03 (y los botones vienen en otro orden)",
+              !GlfwGamepadProvider.IsLibVirtualHidXbox(series, "030000005e040000130b000013050000"));
+        Check("con GUID vacío o corto no explota y da que no",
+              !GlfwGamepadProvider.IsLibVirtualHidXbox(series, "") &&
+              !GlfwGamepadProvider.IsLibVirtualHidXbox(series, "05"));
 
         // El síntoma del reporte, botón por botón.
         var ds4 = GlfwGamepadProvider.Ds4AmazonButtonMap;

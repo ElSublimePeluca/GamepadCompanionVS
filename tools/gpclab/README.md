@@ -107,9 +107,13 @@ nadie ejercita a mano y que ya costaron bugs reales:
   un teclado que el usuario reabrió a mano no se toca. Y el flag `ignoreNextKeyPress` que deja
   colgado abrir el manual o el chat desde el mando, que se comía la primera letra: se apaga el
   que se prendió durante el tick, y el que ya estaba de antes no.
-- **Los mapas de botones de PS4 contra SDL_GameControllerDB.** Hasta 1.15.0 el layout de
+- **Los mapas de botones contra SDL_GameControllerDB.** Hasta 1.15.0 el layout de
   DirectInput (Windows) tenía L3, R3 y PS corridos, copiados del orden de Linux: con un DualShock
-  4 el botón PS agachaba. Se comparan los dos mapas con las líneas de SDL del DS4 v2.
+  4 el botón PS agachaba. Se comparan los dos mapas con las líneas de SDL del DS4 v2, y el de
+  XboxBtHid con la del Xbox Series por Bluetooth, que es también el GUID del mando virtual de
+  Sunshine (libvirtualhid). De ese último se prueba además la detección: entra el de Linux, y no
+  entran ni los perfiles de PlayStation y genérico de la misma librería, ni el mismo mando con un
+  GUID de Windows o de macOS.
 
 Sale con código ≠ 0 si algo falla. Corre en la laptop, sin el juego instalado.
 

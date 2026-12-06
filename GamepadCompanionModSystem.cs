@@ -541,10 +541,14 @@ public class GamepadCompanionModSystem : ModSystem
                 "no joysticks present (on Flatpak check that /dev/input is shared)");
         }
 
+        // Nada de < ni > en el texto: el chat de VS lo parsea como VTML y un
+        // "<" abre una etiqueta. Con "<- in use" y "<number>" el parser se
+        // trababa y logueaba "Found closing tag <font> ... but <-> should be
+        // closed first".
         var lines = new System.Collections.Generic.List<string>();
         foreach (var d in devices)
         {
-            string mark = d.Selected ? " <- in use" : "";
+            string mark = d.Selected ? " (in use)" : "";
             string state = d.Eligible ? "eligible" : $"skipped: {d.RejectReason}";
             lines.Add($"[{d.Jid}] {d.Name} (buttons={d.Buttons}, axes={d.Axes}, " +
                       $"hats={d.Hats}) {state}{mark}");
@@ -555,8 +559,8 @@ public class GamepadCompanionModSystem : ModSystem
             $"GamepadCompanion: gpdevice preference={pref}\n  " +
             string.Join("\n  ", lines));
         return TextCommandResult.Success(
-            $"preference: {pref}\n{text}\nUse .gpdevice <number> to force one, " +
-            $".gpdevice auto to undo.");
+            $"preference: {pref}\n{text}\nTo force one: .gpdevice followed by its " +
+            $"number. To undo: .gpdevice auto");
     }
 
     // Un solo punto de invalidación: cualquier cosa que cambie qué botón hace

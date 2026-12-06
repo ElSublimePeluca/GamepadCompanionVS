@@ -52,6 +52,7 @@ En los layouts PS4 el mod ignora los raw buttons 6/7 (L2/R2 como botón digital)
 | GameSir Cyclone 2 (modo Xbox) | ✅ Probado a fondo (Linux) |
 | GameSir Cyclone 2 (modo PS4)  | ✅ Probado (Linux) |
 | Xbox 360 / One / Series | ✅ Layout xpad — debería funcionar |
+| Mando virtual de Sunshine (streaming con Moonlight, libvirtualhid) en Linux | ✅ Probado desde una Steam Deck. Botones del Xbox por Bluetooth con ejes de xpad, detectado por nombre |
 | PS4-like genérico DirectInput (Wired Controller, etc.) | ✅ Detectado por firma de triggers signed |
 | DualShock 4 oficial en Windows | ✅ Cae en DS4-DirectInput (visto en un reporte con un DS4 v2) |
 | DualSense / DualShock 4 oficiales en otros setups | ⚠️ Depende del driver — algunos firmwares caen en una de las heurísticas, otros no |
