@@ -1,0 +1,28 @@
+GamepadCompanion v1.17.1
+
+Fixes
+
+- Sunshine's virtual controller had several buttons crossed. Found playing
+  from a Steam Deck through Moonlight, with Sunshine 2026.1127 on a Linux PC:
+  Y acted as LB, Start as L3 (sprint) and the Xbox button as R3 (sneak),
+  while Back, LB, RB, L3 and R3 did nothing at all.
+
+  Sunshine creates its virtual controllers with libvirtualhid, which presents
+  an Xbox controller as an Xbox Series connected over Bluetooth: the same IDs
+  and the same button numbering, gaps included. But it reports the triggers
+  the way a wired Xbox controller does. Part of how the mod tells controllers
+  apart is their shape, and that many buttons with the triggers in those
+  places is what a DualShock 4 looks like, so the buttons were read with the
+  PlayStation map.
+
+  The virtual controller is now recognized by its name and gets a layout of
+  its own: the buttons of an Xbox controller over Bluetooth, with the sticks
+  and triggers of a wired one. The client log reads "detected
+  LibVirtualHidXbox layout". Tested with the Series version from the Deck;
+  the 360 and One versions are built the same way. The change only applies
+  when the game runs on Linux, and every other controller is detected
+  exactly as before.
+
+- The list printed by .gpdevice came out broken in chat. The marker next to
+  the controller in use and the hint at the end had angle brackets in them,
+  which the game's chat reads as formatting tags. Both are plain text now.

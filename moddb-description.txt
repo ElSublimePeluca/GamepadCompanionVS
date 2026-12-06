@@ -1,5 +1,5 @@
 GamepadCompanion — descripción para la página de ModDB
-(en inglés, como la original; parte de la descripción anterior con lo de 1.17.0
+(en inglés, como la original; parte de la descripción anterior con lo de 1.17.1
 integrado. Los cambios respecto de la versión previa están listados al final de
 este archivo, después de la línea de corte, para que puedas revisarlos — esa
 parte NO va a la página.)
@@ -38,12 +38,13 @@ Full native gamepad support for Vintage Story 1.22+, designed as a client-side m
 | Windows | ✅ Verified by user reports (XInput controllers: Xbox 360, 8BitDo Ultimate 2C) |
 | macOS | ⚠️ Untested — cross-platform stack (GLFW / OpenTK / VS API), should work in theory |
 
-The mod bypasses GLFW's SDL gamepad-mapping database and reads the joystick raw, auto-detecting one of six layouts on first poll (check the client log for `detected ... layout`):
+The mod bypasses GLFW's SDL gamepad-mapping database and reads the joystick raw, auto-detecting one of seven layouts on first poll (check the client log for `detected ... layout`):
 
 | Controller | Status |
 |------------|--------|
 | Xbox 360 / One / Series (Linux and Windows) | ✅ xpad / WinXInput layouts |
 | Xbox One / Series over Bluetooth (Linux) | ✅ Dedicated layout |
+| Sunshine's virtual Xbox controller (Moonlight streaming, Linux host) | ✅ Dedicated layout, tested from a Steam Deck |
 | GameSir Cyclone 2 (Xbox and PS4 modes) | ✅ Thoroughly tested |
 | 8BitDo, generic XInput-compatible | ✅ Same XInput layouts |
 | Generic PS4-like DirectInput (Wired Controller, etc.) | ✅ Auto-detected by signed-trigger signature |
@@ -85,19 +86,17 @@ The four PlayStation face symbols are drawn by the mod as vector shapes; no thir
 ================================================================================
 CAMBIOS RESPECTO DE LA DESCRIPCIÓN ANTERIOR (no va a la página)
 
-  1. Viñeta del cursor virtual: suma que el D-Pad mantenido sigue saltando
-     ("and keeps jumping while you hold it").
+  1. "one of six layouts" pasa a "seven": la 1.17.1 suma un layout, el del
+     mando virtual de Sunshine, así que la cuenta quedaba falsa.
 
-  2. Viñeta de L3/R3: decía que, por ser Shift y Ctrl, servían de
-     "shift-click in inventory", y eso nunca anduvo: el toggle se suspendía
-     con el menú abierto. Desde 1.17.0 el shift-clic se hace con R3 dentro del
-     menú, aparte de agacharse, así que "shift-click in inventory" sale de la
-     lista de modificadores y se suma una frase con lo de los menús.
+  2. La tabla de mandos suma una fila para ese mando, debajo de la del Xbox
+     por Bluetooth (su layout usa esos mismos botones). Es la fila que se
+     sumó al README; si preferís no listarlo, se saca sin tocar nada más.
 
-  Nada más se tocó. La viñeta del zoom del mapa ("one mouse-wheel notch per
-  press") sigue siendo cierta y quedó igual, aunque ahora mantener el D-Pad
-  repite. La 1.16.0 no había cambiado la descripción. Compatibilidad, Steam
-  Input, el disclaimer y los créditos quedaron palabra por palabra.
+  Nada más se tocó. La página de ModDB tiene hoy el texto de la 1.17.0, el
+  mismo que había quedado en este archivo (comparado contra la API el
+  6-dic), así que respecto de lo publicado cambian solo esas dos cosas. Las
+  demás secciones quedaron palabra por palabra.
 
   Sigue para revisar, sin tocar (viene de la 1.13.1): el disclaimer dice "no
   `unsafe` blocks", pero el mod usa `unsafe` desde la primera versión (los
