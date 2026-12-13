@@ -113,7 +113,11 @@ nadie ejercita a mano y que ya costaron bugs reales:
   XboxBtHid con la del Xbox Series por Bluetooth, que es también el GUID del mando virtual de
   Sunshine (libvirtualhid). De ese último se prueba además la detección: entra el de Linux, y no
   entran ni los perfiles de PlayStation y genérico de la misma librería, ni el mismo mando con un
-  GUID de Windows o de macOS.
+  GUID de Windows o de macOS. Y la regla del nombre de GameSir, que hasta 1.17.1 mandaba a SonyDs
+  a cualquier mando que se llamara así: un G7 Pro, que es un mando de Xbox que el driver xpad
+  nombra por tabla, quedaba con media botonera corrida. Ahora hace falta además el vendor de
+  Sony, que es lo que trae el Cyclone 2 en modo PS4: entra ese, y no entran el G7 Pro, el T4
+  Kaleid ni el otro HID del Cyclone 2.
 
 Sale con código ≠ 0 si algo falla. Corre en la laptop, sin el juego instalado.
 

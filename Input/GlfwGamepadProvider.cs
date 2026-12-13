@@ -45,7 +45,9 @@ namespace GamepadCompanion.Input;
 //                 Firma: vendor 0x054C en el GUID, o bien 6 axes con los
 //                 triggers signed en a2/a5 (igual que xpad) pero 13 botones
 //                 reales en vez de 11. Por nombre no alcanza: por BT el
-//                 nombre es genérico.
+//                 nombre es genérico. Y que el nombre diga GameSir tampoco
+//                 prueba nada sin el vendor de Sony al lado: los GameSir de
+//                 Xbox también se llaman así (ver IsGameSirInPs4Mode).
 //                 axes: LX,LY,LT,RX,RY,RT (0..5) — igual a xpad
 //                 face buttons: raw 0=A, 1=B, 2=Y, 3=X (X/Y swapped
 //                 contra xpad en raw 2/3; A y B sí siguen xpad)
@@ -373,6 +375,32 @@ public sealed class GlfwGamepadProvider : IGamepadProvider
         name.Contains("X-D GamePad", StringComparison.OrdinalIgnoreCase) ||
         name.Contains("SHANWAN",     StringComparison.OrdinalIgnoreCase);
 
+    // Un GameSir en modo PS4: el nombre trae al fabricante (el Cyclone 2 se
+    // presenta como "Guangzhou Chicken Run Network Technology Co., Ltd.
+    // Wireless Controller") y el GUID trae el vendor de Sony, que es lo que
+    // hace que el kernel lo maneje con su driver de DualShock y los botones
+    // salgan en el orden de SonyDs.
+    // El nombre solo no alcanza, y hasta 1.17.1 era lo único que se miraba. El
+    // driver xpad de Linux nombra por tabla a los GameSir que hablan protocolo
+    // de Xbox ("GameSir G7 Pro", "GameSir G7 SE", "GameSir T4 Kaleid", "GameSir
+    // Nova Lite", "GameSir Nova 2 Lite"), con el vendor propio de GameSir
+    // (0x3537) y el layout de xpad de siempre: 11 botones reales, gatillos en
+    // a2/a5. Entraban como SonyDs y quedaba todo corrido: X e Y cruzados, Back
+    // y Start muertos, el botón Xbox hacía de Back, L3 de Start y R3 de Guide,
+    // y la cruceta hacia arriba o a la derecha apretaba además L3 o R3 (los
+    // botones sintéticos del hat caen justo en raw 11 y 12). Reportado en
+    // ModDB con un G7 Pro (3537:109c). El Cyclone 2 en modo Xbox se salvaba de
+    // casualidad: no está en esa tabla y xpad lo deja como "Generic X-Box pad".
+    // Tampoco son SonyDs los GameSir con vendor propio que SDL_GameControllerDB
+    // trae para Linux fuera de xpad (K1, Kaleid Flux, Tegenaria Lite): ahí
+    // figuran con los botones y los ejes de XboxBtHid. Ninguna entrada de SDL
+    // con vendor 0x3537 tiene el orden de SonyDs. Internal y pura para probarla
+    // en gpclab.
+    internal static bool IsGameSirInPs4Mode(string name, string guid) =>
+        VendorIdFromGuid(guid) == SonyVendorId
+        && (name.Contains("Chicken Run", StringComparison.OrdinalIgnoreCase) ||
+            name.Contains("GameSir",     StringComparison.OrdinalIgnoreCase));
+
     // libvirtualhid nombra sus mandos "(libvirtualhid) X-Box Series Controller"
     // y el host le antepone el suyo ("Sunshine "). El vendor deja afuera los
     // perfiles de Sony y el genérico de la misma librería, que no traen este
@@ -506,9 +534,14 @@ public sealed class GlfwGamepadProvider : IGamepadProvider
     // Orden de chequeo (priorizamos signals más específicos):
     //   1. Nombre matchea X-D GamePad / SHANWAN → XdGamepad. Necesario por
     //      nombre porque tiene solo 4 axes (no hay firma de ejes que sirva).
-    //   2. Nombre matchea GameSir/Chicken Run → SonyDs. Es el atajo para el
-    //      Cyclone 2 por USB, donde el nombre trae al fabricante; por
-    //      Bluetooth el nombre es genérico y lo agarra el paso 7.
+    //   2. Nombre matchea GameSir/Chicken Run Y el GUID trae el vendor de Sony
+    //      → SonyDs. Es el atajo para el Cyclone 2 en modo PS4 por USB, donde
+    //      el nombre trae al fabricante; por Bluetooth el nombre es genérico y
+    //      lo agarra el paso 7. Lo único que agrega sobre el paso 7 es el
+    //      orden: va antes de las firmas de ejes, así un stick a fondo al
+    //      conectar no lo manda a otro layout. Sin el vendor no corre: un
+    //      GameSir de Xbox también se llama GameSir y es xpad puro (ver
+    //      IsGameSirInPs4Mode).
     //   3. Nombre con "libvirtualhid" + vendor Microsoft + bus Bluetooth →
     //      LibVirtualHidXbox (solo Linux, ver IsLibVirtualHidXbox).
     //      Por nombre porque en los ejes es igual a un DualShock en Linux (la
@@ -543,14 +576,14 @@ public sealed class GlfwGamepadProvider : IGamepadProvider
             return;
         }
 
-        if (deviceName.Contains("Chicken Run", StringComparison.OrdinalIgnoreCase) ||
-            deviceName.Contains("GameSir",     StringComparison.OrdinalIgnoreCase))
+        if (IsGameSirInPs4Mode(deviceName, deviceGuid))
         {
             layout = AxisLayout.SonyDs;
             ltRangeSigned = true;
             rtRangeSigned = true;
             logger.Notification(
-                $"GamepadCompanion: detected SonyDs layout by name " +
+                $"GamepadCompanion: detected SonyDs layout by name + " +
+                $"vendor 0x{VendorId:X4} " +
                 $"(btnCount={btnCount}, axes={axesDump})");
             return;
         }

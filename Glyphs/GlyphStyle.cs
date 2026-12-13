@@ -52,10 +52,11 @@ internal static class GlyphStyles
     {
         string n = (deviceName ?? "").ToLowerInvariant();
 
-        // GameSir / Chicken Run hablan protocolo Sony pero el plástico dice
-        // A/B/X/Y. Por USB con el driver xpad de Linux el nombre se pierde del
-        // todo — un Cyclone 2 reporta "Generic X-Box pad" — así que además del
-        // nombre miramos el vendor id, que ahí sí sobrevive.
+        // En un GameSir / Chicken Run el plástico dice A/B/X/Y, también cuando
+        // habla protocolo Sony (el Cyclone 2 en modo PS4). Por USB con el
+        // driver xpad de Linux el nombre se puede perder del todo — un Cyclone
+        // 2 reporta "Generic X-Box pad" — así que además del nombre miramos el
+        // vendor id, que ahí sí sobrevive.
         if (n.Contains("gamesir") || n.Contains("chicken run")
             || vendorId == GameSirVendorId) return GlyphStyle.Xbox;
 
@@ -85,7 +86,7 @@ internal static class GlyphStyles
     {
         string n = (deviceName ?? "").ToLowerInvariant();
         if (n.Contains("gamesir") || n.Contains("chicken run"))
-            return "por nombre (GameSir habla protocolo Sony pero tiene serigrafía ABXY)";
+            return "por nombre (GameSir tiene serigrafía ABXY, también cuando se presenta como un DualShock)";
         if (vendorId == GameSirVendorId)
             return "por vendor id 0x3537 (GameSir; el driver xpad le borra el nombre)";
         if (n.Contains("nintendo") || n.Contains("switch") || n.Contains("joy-con")

@@ -95,6 +95,39 @@ internal static class PadMapTests
               !GlfwGamepadProvider.IsLibVirtualHidXbox(series, "") &&
               !GlfwGamepadProvider.IsLibVirtualHidXbox(series, "05"));
 
+        // GameSir G7 Pro en Linux (reporte en ModDB, 13-dic): el driver xpad lo
+        // nombra por tabla, y hasta 1.17.1 alcanzaba con que el nombre dijera
+        // GameSir para leerlo como SonyDs. Es un mando de Xbox: X e Y salían
+        // cruzados, Back y Start no hacían nada, el botón Xbox hacía de Back,
+        // L3 de Start y R3 de Guide, y la cruceta hacia arriba o a la derecha
+        // apretaba además L3 o R3. Ahora el nombre vale solo con el vendor de
+        // Sony al lado, que es lo que tiene el Cyclone 2 en modo PS4. El G7 Pro
+        // y el otro HID del Cyclone 2 salen de logs reales; el resto, de
+        // SDL_GameControllerDB o como se aclara.
+        const string chickenRun = "Guangzhou Chicken Run Network Technology Co., Ltd.";
+        Check("el G7 Pro del reporte (xpad, vendor de GameSir) no es un GameSir en modo PS4",
+              !GlfwGamepadProvider.IsGameSirInPs4Mode(
+                  "GameSir G7 Pro", "03000000373500009c10000043010000"));
+        Check("el T4 Kaleid, otro que xpad nombra por tabla, tampoco (GUID de SDL)",
+              !GlfwGamepadProvider.IsGameSirInPs4Mode(
+                  "GameSir T4 Kaleid", "03000000373500000410000044010000"));
+        // Del Cyclone 2 en modo PS4 consta el nombre y el vendor 0x054C; el
+        // resto del GUID es el de un DualShock 4 v2 por USB. La regla solo lee
+        // el vendor.
+        Check("el Cyclone 2 en modo PS4 sí: nombre del fabricante + vendor de Sony",
+              GlfwGamepadProvider.IsGameSirInPs4Mode(
+                  chickenRun + " Wireless Controller", "030000004c050000cc09000011810000"));
+        Check("el otro HID del Cyclone 2 (mismo fabricante en el nombre, vendor de GameSir) no",
+              !GlfwGamepadProvider.IsGameSirInPs4Mode(
+                  chickenRun + " GameSir-Cyclone 2", "03000000373500007505000011010000"));
+        Check("un DualShock de verdad no entra por el nombre (va por vendor, después de los ejes)",
+              !GlfwGamepadProvider.IsGameSirInPs4Mode(
+                  "Sony Interactive Entertainment Wireless Controller",
+                  "030000004c050000cc09000011810000"));
+        Check("con GUID vacío o corto no explota y da que no",
+              !GlfwGamepadProvider.IsGameSirInPs4Mode("GameSir G7 Pro", "") &&
+              !GlfwGamepadProvider.IsGameSirInPs4Mode("GameSir G7 Pro", "0300"));
+
         // El síntoma del reporte, botón por botón.
         var ds4 = GlfwGamepadProvider.Ds4AmazonButtonMap;
         Check("DS4 en Windows: PS (raw 12) es Guide y no R3, o sea que no agacha",

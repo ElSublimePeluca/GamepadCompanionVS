@@ -43,7 +43,7 @@ El mod bypassea la "gamepad mapping" de GLFW (la SDL DB) y lee el joystick raw, 
 
 - **Xpad** (default): XInput / Xbox controllers en Linux y Windows. Axes en orden LX,LY,LT,RX,RY,RT; botones A,B,X,Y,LB,RB,Back,Start,Guide,L3,R3.
 - **DS4-DirectInput**: PS4 y compatibles en Windows (DirectInput), incluido el DualShock 4 de Sony. Firma: triggers signed en axes 3/4 (reposo = -1). Axes en orden LX,LY,RX,LT,RT,RY; face buttons Square,Cross,Circle,Triangle; L3, R3 y PS en raw 10/11/12 (el orden del descriptor del DS4, el mismo que usa SDL).
-- **GameSir-PS4**: GameSir Cyclone 2 (y probablemente otros del mismo fabricante) en modo PS4. Detectado por nombre del dispositivo ("Chicken Run" o "GameSir"). Axes en orden xpad estándar pero con triggers signed; face buttons X y Y intercambiados en raw 2/3.
+- **GameSir-PS4**: GameSir Cyclone 2 en modo PS4. Detectado por el vendor id de Sony con el que se presenta en ese modo; el nombre del dispositivo ("Chicken Run" o "GameSir") solo no alcanza, porque los GameSir de Xbox (G7 Pro, T4 Kaleid…) también se llaman así y son xpad. Axes en orden xpad estándar pero con triggers signed; face buttons X y Y intercambiados en raw 2/3.
 
 En los layouts PS4 el mod ignora los raw buttons 6/7 (L2/R2 como botón digital) para evitar acciones fantasma cuando se aprietan los triggers analógicos.
 
@@ -51,6 +51,7 @@ En los layouts PS4 el mod ignora los raw buttons 6/7 (L2/R2 como botón digital)
 |------------|--------|
 | GameSir Cyclone 2 (modo Xbox) | ✅ Probado a fondo (Linux) |
 | GameSir Cyclone 2 (modo PS4)  | ✅ Probado (Linux) |
+| GameSir G7 Pro, G7 SE, T4 Kaleid, Nova Lite, Nova 2 Lite (Linux, driver xpad) | ✅ Layout xpad. Hasta 1.17.1 se leían como un DualShock por llamarse "GameSir"; corregido con el log de un reporte de un G7 Pro, sin el mando en mano |
 | Xbox 360 / One / Series | ✅ Layout xpad — debería funcionar |
 | Mando virtual de Sunshine (streaming con Moonlight, libvirtualhid) en Linux | ✅ Probado desde una Steam Deck. Botones del Xbox por Bluetooth con ejes de xpad, detectado por nombre |
 | PS4-like genérico DirectInput (Wired Controller, etc.) | ✅ Detectado por firma de triggers signed |
