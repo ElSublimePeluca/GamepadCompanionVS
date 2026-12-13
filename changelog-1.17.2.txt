@@ -1,0 +1,33 @@
+GamepadCompanion v1.17.2
+
+Fixes
+
+- GameSir's Xbox controllers had half their buttons wrong on Linux. Reported
+  by Dani3l1986 with a GameSir G7 Pro. With the default buttons, X and Y were
+  swapped, Back and Start did nothing, the Xbox button opened the map,
+  pressing the left stick opened the pause menu, pressing the right stick did
+  nothing, and D-pad up and D-pad right also switched sprint and sneak on and
+  off.
+
+  The mod had a rule from 1.1.0 that read any controller with "GameSir" in
+  its name as a DualShock. It was written for the GameSir Cyclone 2 in PS4
+  mode, back when the name was the only clue the mod looked at. But the Linux
+  driver for Xbox controllers gives several GameSir pads a name of their own
+  (the G7 Pro, G7 SE, T4 Kaleid, Nova Lite and Nova 2 Lite), and those are
+  ordinary Xbox controllers, with their buttons in the usual Xbox order. A
+  DualShock has two more buttons in the middle of that order, so read with
+  the PlayStation map the central buttons and the stick clicks landed two
+  places off, and D-pad up and right were taken for the stick clicks as well.
+
+  The name no longer decides it on its own. A GameSir pad is read as a
+  DualShock only when it also carries Sony's vendor id, which is what the
+  Cyclone 2 does in PS4 mode. Every other GameSir goes through the same
+  detection as any other controller, and the ones above come out as plain
+  Xbox pads: the client log reads "detected Xpad layout". Other GameSir pads
+  that the old rule caught, such as the ones that connect as generic
+  gamepads, go through that detection too now; none of those has been tried.
+
+  This was worked out from the reporter's log and checked against a simulated
+  G7 Pro rather than a real one, so confirmation from anyone who owns one is
+  welcome. The Cyclone 2 is detected exactly as before in both of its modes,
+  and so is every controller that is not a GameSir.

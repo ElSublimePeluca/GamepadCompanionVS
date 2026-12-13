@@ -12,7 +12,7 @@ sus opciones están en su encabezado. Los comentarios como éste no pasan a la s
 
 Para un release se edita este archivo, sólo las frases que el cambio vuelve falsas, y se
 vuelve a correr el script. El texto está en inglés, como siempre, y es la descripción de
-siempre con lo de 1.17.1 integrado. Qué cambió respecto de lo publicado está al final, en
+siempre con lo de 1.17.2 integrado. Qué cambió respecto de lo publicado está al final, en
 otro comentario, para que puedas revisarlo.
 -->
 
@@ -71,6 +71,7 @@ otro comentario, para que puedas revisarlo.
 <tr><td>Xbox One / Series over Bluetooth (Linux)</td><td>✅ Dedicated layout</td></tr>
 <tr><td>Sunshine's virtual Xbox controller (Moonlight streaming, Linux host)</td><td>✅ Dedicated layout, tested from a Steam Deck</td></tr>
 <tr><td>GameSir Cyclone 2 (Xbox and PS4 modes)</td><td>✅ Thoroughly tested</td></tr>
+<tr><td>GameSir G7 Pro, G7 SE, T4 Kaleid, Nova Lite, Nova 2 Lite (Linux)</td><td>✅ xpad layout since 1.17.2</td></tr>
 <tr><td>8BitDo, generic XInput-compatible</td><td>✅ Same XInput layouts</td></tr>
 <tr><td>Generic PS4-like DirectInput (Wired Controller, etc.)</td><td>✅ Auto-detected by signed-trigger signature</td></tr>
 <tr><td>X-D GamePad / SHANWAN PS3-DInput mode</td><td>✅ Experimental — button map inferred, report issues</td></tr>
@@ -116,25 +117,19 @@ otro comentario, para que puedas revisarlo.
 <!--
 CAMBIOS RESPECTO DE LO PUBLICADO (no va a la página)
 
-  Lo publicado hasta el 13-dic era el texto de la 1.17.1 pegado como Markdown. ModDB no lo
-  interpreta, así que la página mostraba los ##, los ** y las tablas con barras tal cual.
+  Lo publicado es la descripción de la 1.17.1 en HTML, pegada el 13-dic. La API de ModDB
+  la devuelve con el mismo texto que el moddb-description.html de ese día: el sitio sólo
+  cambió de lugar el style de tres links y sacó tres saltos de línea.
 
-  1. Mismo texto, ahora en HTML. Son las mismas 1574 palabras, comparadas una por una
-     contra la página (API de ModDB) y contra el moddb-description.txt de la 1.17.1, que
-     este archivo reemplaza. Cambia sólo cómo se ve: títulos, lista de features, las dos
-     tablas, el código.
+  1. Una fila nueva en la tabla de mandos, debajo de la del Cyclone 2: "GameSir G7 Pro,
+     G7 SE, T4 Kaleid, Nova Lite, Nova 2 Lite (Linux)". Es el arreglo de la 1.17.2: esos
+     mandos se leían como un DualShock por llamarse GameSir. La fila dice sólo "xpad
+     layout since 1.17.2": no dice si está probado, así no hay que volver a pegar la
+     descripción cuando confirme quien lo reportó. Que salió del log de un usuario y sin
+     el mando en mano queda dicho en el changelog y en el README.
 
-  2. Lo único que no es presentación: tres links a GitHub. "GitHub repo", en la nota de
-     idioma, va al repo; "Source" e "issue tracker", en los créditos, van al repo y a sus
-     issues. Si preferís no tenerlos se borran los <a> y el texto queda igual.
-
-  3. Los botones del mando y las teclas van como tapitas (<kbd>): D-Pad ↑, LB, RT, A,
-     L3/R3, Shift, Ctrl. "Insert" estaba marcado como código y pasa a tecla; los cuatro
-     símbolos de PlayStation también.
-
-  4. Las dos citas que hacían de aviso (Language, Chat commands) son cajas. El párrafo de
-     "disable Steam Input for this game" pasa a ser otra caja de aviso, con el mismo texto,
-     y el camino de menús de Steam va paso por paso.
+  Nada más cambia. Siguen siendo siete layouts, y la fila del Cyclone 2 sigue siendo
+  cierta: se detecta igual que antes en sus dos modos.
 
   Sigue para revisar, sin tocar (viene de la 1.13.1): el disclaimer dice "no unsafe
   blocks", pero el mod usa unsafe desde la primera versión (los punteros de GLFW del
