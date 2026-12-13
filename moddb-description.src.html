@@ -1,0 +1,142 @@
+<!--
+GamepadCompanion · descripción para la página de ModDB (FUENTE)
+
+Este archivo NO se pega en ModDB. Acá está el texto de la página con etiquetas limpias; los
+estilos viven en tools/moddb/description.css y los vuelca
+
+    python3 tools/moddb/build.py
+
+que escribe moddb-description.html: ESE es el que se pega, entero, en el botón "source
+code" (<>) del editor de ModDB. El mismo script arma una vista previa para mirarla antes;
+sus opciones están en su encabezado. Los comentarios como éste no pasan a la salida.
+
+Para un release se edita este archivo, sólo las frases que el cambio vuelve falsas, y se
+vuelve a correr el script. El texto está en inglés, como siempre, y es la descripción de
+siempre con lo de 1.17.1 integrado. Qué cambió respecto de lo publicado está al final, en
+otro comentario, para que puedas revisarlo.
+-->
+
+<div class="gpc">
+
+<p class="lead">Full native gamepad support for Vintage Story 1.22+, designed as a client-side mod. No Steam Input, AntiMicro, or external key mappers required — the mod reads the gamepad directly via GLFW and integrates with VS hotkeys, dialogs, and inventory UIs.</p>
+
+<p class="note"><strong>Language</strong>: the in-game UI is localized in <strong>English</strong> and <strong>Spanish</strong> (Latin American and European), following your VS client language, with English as fallback for everything else. Want it in your language? PRs are welcome at the <a href="https://github.com/ElSublimePeluca/GamepadCompanionVS">GitHub repo</a> — it's just one JSON file in <code class="path">assets/gamepadcompanion/lang/</code>, no code changes needed.</p>
+
+<h2>Features</h2>
+
+<ul class="features">
+<li><strong>The game's own key hints show your buttons.</strong> Look at a chest and the help sign reads <code>[LT]: Open</code> instead of naming a mouse button; <code>Shift + right mouse</code> becomes <code>[RS*] + [LT]</code>. It covers the block help sign, the hint for the item in your hand, the survival handbook and item tooltips. Xbox, PlayStation and Nintendo icon sets, worked out automatically from the controller you plugged in or picked by hand. On PlayStation the four face buttons are drawn as the real symbols (<kbd class="sym">✕</kbd> <kbd class="sym">○</kbd> <kbd class="sym">□</kbd> <kbd class="sym">△</kbd>), as vector shapes with the same outline as the surrounding text, so they stay legible over the world, in a cave and on the handbook's parchment at any interface scale.</li>
+<li><strong>Movement and camera</strong> via sticks, with configurable sensitivity (horizontal/vertical), dead zone, and pitch inversion.</li>
+<li><strong>Two button layouts</strong>, and you pick. The current one puts hotbar navigation on the bumpers (hold one to run through it), the radial menu on <kbd>D-Pad ↑</kbd> and precision mode on <kbd>D-Pad ←</kbd>; the classic one is the pre-1.14 arrangement, with the wheel on <kbd>LB</kbd> and the hotbar on <kbd>D-Pad ←/→</kbd>. If you already had the mod installed it keeps the classic one and asks you once, in game and answerable with the controller; you can switch whenever you like from the Buttons tab. A layout only supplies the defaults, so switching never touches anything you assigned by hand.</li>
+<li><strong>12-slot radial menu</strong> (hold <kbd>LB</kbd> or <kbd>D-Pad ↑</kbd>, depending on the layout, plus the right stick). It opens over menus too; there, on the new layout, a tap of <kbd>D-Pad ↑</kbd> moves the cursor and holding it opens the wheel. Defaults to Character, Chat, Handbook, Settings, and Virtual Keyboard; the remaining slots are assignable from the in-game dialog.</li>
+<li><strong>Contextual button mapping</strong>: <kbd>B</kbd> closes the open dialog or drops the active item depending on context; <kbd>A</kbd> jumps; <kbd>X</kbd>/<kbd>Y</kbd>/<kbd>Back</kbd>/<kbd>Start</kbd> mapped to tool mode, inventory, map, and pause menu.</li>
+<li><strong>Virtual cursor over GUIs</strong>: when a modal dialog is open, a yellow cursor appears. The right stick moves it freely, like a mouse; the DPad jumps it to the nearest slot, recipe, tab or button in that direction, and keeps jumping while you hold it, for fast inventory navigation. <kbd>RT</kbd> or <kbd>A</kbd> left-click (they count as one button), <kbd>LT</kbd> right-clicks.</li>
+<li><strong>World map zoom with the D-Pad</strong>: with the fullscreen map open, <kbd>D-Pad ↑/↓</kbd> zooms in/out (one mouse-wheel notch per press) while <kbd>←/→</kbd> keeps moving the cursor for clicking waypoints.</li>
+<li><strong>Sneak and sprint toggles</strong> via <kbd>L3</kbd>/<kbd>R3</kbd> with a HUD indicator in the top-right corner. They are the game's <kbd>Shift</kbd> and <kbd>Ctrl</kbd>, so they double as the click modifier: ctrl-click placement, and anything else a mod hangs off them. With a menu open they switch Ctrl-click and Shift-click instead, leaving sprint and sneak alone: <kbd>R3</kbd> and then <kbd>A</kbd> on a slot sends the item to the other inventory, like shift-click on a keyboard.</li>
+<li><strong>Precision mode</strong> reduces camera sensitivity by a configurable factor for aiming at specific blocks. It sits on <kbd>D-Pad ←</kbd> (<kbd>D-Pad ↑</kbd> on the classic layout) and, like everything else, can be moved to another button or into the wheel.</li>
+<li><strong>Composite actions</strong>: a single radial slot can execute several actions in sequence.</li>
+<li><strong>Per-key injection</strong> (<code>KeyPressAction</code>): bind any keyboard key to a slot or gamepad button — useful for hotkeys not in the vanilla list.</li>
+<li><strong>Hold-a-key bindings</strong>: some mods read a modifier key at the moment of the click, and a normal key binding sends press and release in the same frame, missing that window. A separate binding type keeps the key down for as long as the gamepad button is held.</li>
+<li><strong>On-screen virtual keyboard</strong> for typing commands and chat with the gamepad. QWERTY + <code>/</code> and <code>.</code> for slash commands.</li>
+<li><strong>In-game editor</strong> (<code>.gpconfig</code> or <kbd>Insert</kbd> by default): four tabs (Wheel, Buttons, Sensitivity, Hints) with automatic JSON persistence to <code class="path">ModConfig/gamepadcompanion.json</code>. The Hints tab draws a live preview of a hint line, so you can see the icon set without going to find a chest.</li>
+<li><strong>Localized UI</strong> (English/Spanish): dialogs, pickers, HUD indicators, and radial labels follow the game language — including labels of already-saved bindings.</li>
+</ul>
+
+<p class="warn"><strong>Chat commands take a dot, not a slash.</strong> They are client commands: <code>.gpconfig</code>, not <code>/gpconfig</code>. A slash sends the command to the server, which does not know it. (The readme had this wrong until 1.12.0 — sorry.)</p>
+
+<h2>Compatibility</h2>
+
+<div class="tablewrap">
+<table>
+<thead>
+<tr><th>Platform</th><th>Status</th></tr>
+</thead>
+<tbody>
+<tr><td>Linux</td><td>✅ Thoroughly tested (CachyOS X11 + GameSir Cyclone 2)</td></tr>
+<tr><td>Windows</td><td>✅ Verified by user reports (XInput controllers: Xbox 360, 8BitDo Ultimate 2C)</td></tr>
+<tr><td>macOS</td><td>⚠️ Untested — cross-platform stack (GLFW / OpenTK / VS API), should work in theory</td></tr>
+</tbody>
+</table>
+</div>
+
+<p>The mod bypasses GLFW's SDL gamepad-mapping database and reads the joystick raw, auto-detecting one of seven layouts on first poll (check the client log for <code>detected ... layout</code>):</p>
+
+<div class="tablewrap">
+<table>
+<thead>
+<tr><th>Controller</th><th>Status</th></tr>
+</thead>
+<tbody>
+<tr><td>Xbox 360 / One / Series (Linux and Windows)</td><td>✅ xpad / WinXInput layouts</td></tr>
+<tr><td>Xbox One / Series over Bluetooth (Linux)</td><td>✅ Dedicated layout</td></tr>
+<tr><td>Sunshine's virtual Xbox controller (Moonlight streaming, Linux host)</td><td>✅ Dedicated layout, tested from a Steam Deck</td></tr>
+<tr><td>GameSir Cyclone 2 (Xbox and PS4 modes)</td><td>✅ Thoroughly tested</td></tr>
+<tr><td>8BitDo, generic XInput-compatible</td><td>✅ Same XInput layouts</td></tr>
+<tr><td>Generic PS4-like DirectInput (Wired Controller, etc.)</td><td>✅ Auto-detected by signed-trigger signature</td></tr>
+<tr><td>X-D GamePad / SHANWAN PS3-DInput mode</td><td>✅ Experimental — button map inferred, report issues</td></tr>
+<tr><td>DualSense / DualShock 4 (official)</td><td>✅ Detected by Sony vendor id or by controller shape</td></tr>
+<tr><td>Switch Pro</td><td>⚠️ Depends on driver mode</td></tr>
+<tr><td>Other non-xpad joysticks</td><td>❌ Unknown layout, mappings will be off</td></tr>
+</tbody>
+</table>
+</div>
+
+<p>If your controller is not recognized, <code>.gpaxes</code> dumps the raw axes to help diagnose, and <code>.gpdevice</code> lists every joystick the game can see, says which one is in use and why the others were skipped — some devices that are not gamepads present themselves as joysticks (RGB controllers on motherboards, keyboards with programmable keys), and <code>.gpdevice &lt;number&gt;</code> forces the right one.</p>
+
+<p>For the button hints, <code>.gpglyphs</code> reports which icon set was chosen and why, and which button each key maps to. That one output is usually enough to diagnose a hint that shows the wrong button.</p>
+
+<h2>Steam Input</h2>
+
+<p class="warn">If you launch Vintage Story through Steam, <strong>disable Steam Input for this game</strong> — otherwise you'll get double input (Steam sends synthetic keyboard/mouse + the mod reads the gamepad raw → camera at double speed, duplicated clicks).</p>
+
+<p><span class="step">Steam</span> → <span class="step">right-click Vintage Story</span> → <span class="step">Properties</span> → <span class="step">Controller</span> → <span class="step">"Disable Steam Input"</span>. The rest of Steam (overlay, friends, playtime, screenshots) keeps working — only the gamepad remapping layer is turned off.</p>
+
+<p>If your controller only shows up as a gamepad when Steam Input emulates it (typical for DualSense / DualShock 4 / Switch Pro), either use Steam Input in plain "Gamepad / X360 passthrough" mode (no kb/m remapping — the mod reads the virtual Xbox controller fine), or use an alternative driver (DS4Windows on Windows, <code>hid-playstation</code> on Linux) and disable Steam Input entirely.</p>
+
+<p>On the Steam Deck, note that the Flatpak build of Vintage Story cannot see <code>/dev/input</code> unless it is given access, so the mod finds no joysticks at all. Either grant it (<code>--device=all</code>) or use Steam Input, which is the supported path there.</p>
+
+<p>This mod is essentially an alternative to Steam Input <em>specific to VS</em>, with knowledge of vanilla hotkeys and dialogs that a generic mapper cannot have. Use one or the other, not both.</p>
+
+<h2>How it works internally (disclaimer)</h2>
+
+<p>To make vanilla GUIs react to the gamepad without per-dialog patches, the mod injects synthetic mouse and keyboard events into the VS engine: it writes <code class="path">ClientMain.MouseCurrentX/Y</code>, calls <code>OnMouseDown</code> / <code>OnKeyDown</code> / <code>OnKeyPress</code> directly, and writes Ctrl/Shift state into <code>KeyboardState[]</code>. Menus drawn with ImGui read clicks from the game window's own mouse state instead, so for those it also sets that state's buttons.</p>
+
+<p>Since 1.12.0 it also uses Harmony — the copy the game already ships — to patch four public methods so the key hints can name your buttons. The substitution only happens inside a window opened by those patches, which is why Settings &gt; Controls, the conflict detector and the hotbar numbers are untouched by construction rather than by a list of exceptions. Each surface is a separate channel with its own breaker: if the game changes and one of them no longer applies, that surface goes back to keyboard hints and everything else keeps working. Nothing is ever unpatched, so reloading a world cannot stack patches.</p>
+
+<p>This is the legitimate VS modding API, but worth disclosing — the mod has access to the client input stack and generates events the game treats as if they came from the user. Nothing is sent over the network; no files are touched outside <code class="path">ModConfig/gamepadcompanion.json</code>; no <code>unsafe</code> blocks. If that pattern makes you uncomfortable, don't install it.</p>
+
+<h2>Credits and licence</h2>
+
+<p>MIT. <a href="https://github.com/ElSublimePeluca/GamepadCompanionVS">Source</a> and <a href="https://github.com/ElSublimePeluca/GamepadCompanionVS/issues">issue tracker</a> on GitHub.</p>
+
+<p>The four PlayStation face symbols are drawn by the mod as vector shapes; no third-party artwork ships with it. Kenney's Input Prompts pack (CC0) was used as a visual reference while working out how they should look.</p>
+
+</div>
+
+<!--
+CAMBIOS RESPECTO DE LO PUBLICADO (no va a la página)
+
+  Lo publicado hasta el 13-dic era el texto de la 1.17.1 pegado como Markdown. ModDB no lo
+  interpreta, así que la página mostraba los ##, los ** y las tablas con barras tal cual.
+
+  1. Mismo texto, ahora en HTML. Son las mismas 1574 palabras, comparadas una por una
+     contra la página (API de ModDB) y contra el moddb-description.txt de la 1.17.1, que
+     este archivo reemplaza. Cambia sólo cómo se ve: títulos, lista de features, las dos
+     tablas, el código.
+
+  2. Lo único que no es presentación: tres links a GitHub. "GitHub repo", en la nota de
+     idioma, va al repo; "Source" e "issue tracker", en los créditos, van al repo y a sus
+     issues. Si preferís no tenerlos se borran los <a> y el texto queda igual.
+
+  3. Los botones del mando y las teclas van como tapitas (<kbd>): D-Pad ↑, LB, RT, A,
+     L3/R3, Shift, Ctrl. "Insert" estaba marcado como código y pasa a tecla; los cuatro
+     símbolos de PlayStation también.
+
+  4. Las dos citas que hacían de aviso (Language, Chat commands) son cajas. El párrafo de
+     "disable Steam Input for this game" pasa a ser otra caja de aviso, con el mismo texto,
+     y el camino de menús de Steam va paso por paso.
+
+  Sigue para revisar, sin tocar (viene de la 1.13.1): el disclaimer dice "no unsafe
+  blocks", pero el mod usa unsafe desde la primera versión (los punteros de GLFW del
+  cursor y del lector del mando).
+-->

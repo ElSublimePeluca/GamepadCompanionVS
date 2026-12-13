@@ -15,3 +15,6 @@ PLAN.md
 
 # Material de la exploracion del issue #8 (glifos de gamepad) — interno, no va al release
 notes-issue8/
+
+# Vista previa local de la descripcion de ModDB (tools/moddb/build.py --preview)
+moddb-preview.html

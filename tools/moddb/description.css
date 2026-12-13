@@ -1,0 +1,58 @@
+/* Estilos de la descripción de ModDB. build.py los vuelca EN LÍNEA a cada elemento de
+   moddb-description.src.html: a la página no llega ni este archivo ni una sola clase.
+
+   El sitio tiene un único tema claro (fondo crema hsl(42 100% 98%), texto #333) y resetea
+   margin y padding de todo, así que acá se declara cada separación. Regla de la casa: todo
+   elemento que fija un color de texto fija también su fondo, para que se siga leyendo si
+   alguien muestra la descripción sobre un fondo que no es el del sitio. */
+
+/* Ancho de lectura e interlineado: el sitio deja renglones de 190 caracteres a 1.2.
+   50em son 800 px, el ancho de la galería de capturas que la página pone justo arriba. */
+.gpc            { max-width: 50em; line-height: 1.55; }
+
+p               { margin: 0 0 .85em; }
+.lead           { margin: 0 0 1em; font-size: 1.15em; line-height: 1.5; }
+
+h2              { margin: 1.9em 0 .75em; padding: 0 0 .3em; border-bottom: 2px solid #c5a84e;
+                  font-size: 1.45em; line-height: 1.2; }
+
+a               { font-weight: 600; }
+
+/* Un comando no se parte en dos renglones (hid-playstation se cortaba en el guion). Las
+   rutas largas sí pueden: con nowrap se salen de la pantalla en un teléfono angosto. */
+code            { padding: .1em .35em; border-radius: 4px; background: #f1e7cf; color: #4b3621;
+                  font-family: ui-monospace, Menlo, Consolas, Liberation Mono, monospace;
+                  font-size: .88em; white-space: nowrap; }
+code.path       { white-space: normal; }
+
+/* Botones del mando y teclas, como tapitas. */
+kbd             { padding: .12em .42em; border: 1px solid #b7a585; border-bottom-width: 2px;
+                  border-radius: 5px; background: #fffdf7; color: #3b2f25; font-family: inherit;
+                  font-size: .82em; font-weight: bold; white-space: nowrap; }
+
+/* Los cuatro símbolos de PlayStation: son finitos, van un punto más grandes. */
+kbd.sym         { padding: .05em .3em; font-size: .95em; font-weight: 400; }
+
+/* Avisos (antes eran citas de Markdown). */
+.note, .warn    { margin: 1.1em 0 1.2em; padding: .7em 1em; border: 1px solid #e6d9b8;
+                  border-left: 4px solid #c5a84e; border-radius: 4px; background: #faf3e0; color: #333; }
+.warn           { border-color: #edd3b9; border-left-color: #c0622d; background: #fcefe2; }
+.note a         { color: #3d6594; }
+
+/* Features: una entrada por renglón, con una barra a la izquierda en el dorado del sitio
+   (su --color-highlight), el mismo del subrayado de los títulos. */
+.features       { margin: 0 0 1.2em; padding: 0; list-style: none; }
+.features li    { margin: 0 0 .7em; padding: 0 0 0 .9em; border-left: 3px solid #c5a84e; }
+
+/* Tablas de compatibilidad. */
+.tablewrap      { margin: 0 0 1.2em; overflow-x: auto; }
+table           { width: 100%; border-collapse: collapse; font-size: .95em; line-height: 1.4; }
+th              { padding: .5em .8em; background: #4a3b2c; color: #f6ecd4; text-align: left; font-weight: bold; }
+td              { padding: .45em .8em; border-bottom: 1px solid #e6d9b8; background: #fffcf5; color: #333;
+                  vertical-align: top; }
+tbody tr:nth-child(even) td { background: #f8f1e0; }
+td:first-child  { font-weight: 600; }
+
+/* El camino de menús de Steam, paso por paso. */
+.step           { padding: .12em .5em; border: 1px solid #e6d9b8; border-radius: 4px;
+                  background: #faf3e0; color: #333; font-weight: 600; white-space: nowrap; }
