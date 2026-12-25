@@ -17,6 +17,7 @@ namespace GamepadCompanion.Lab;
 //   dotnet run --project tools/gpclab -- labels
 //   dotnet run --project tools/gpclab -- boxes
 //   dotnet run --project tools/gpclab -- render [salida.png]
+//   dotnet run --project tools/gpclab -- wheel [salida.png] [--scale=N]
 //
 // Dos trampas que hay que tener resueltas ANTES de creerle un número a esto:
 //
@@ -105,6 +106,9 @@ internal static class Program
                 case "render":
                     SetupFonts(root);
                     return RunRender(root, rest);
+                case "wheel":
+                    SetupFonts(root);
+                    return RunWheel(root, rest);
                 default:
                     Console.WriteLine(
                         "gpclab — banco de pruebas offline de GamepadCompanion\n\n" +
@@ -113,7 +117,8 @@ internal static class Program
                         "  selftest              pruebas de regresión del mod que no necesitan el juego\n" +
                         "  labels                la tabla (control, familia) → etiqueta, con anchos\n" +
                         "  boxes                 mide las 3 cajas de ícono del cartel × GUIScale\n" +
-                        "  render [salida.png]   dibuja líneas de cartel con la tipografía real\n\n" +
+                        "  render [salida.png]   dibuja líneas de cartel con la tipografía real\n" +
+                        "  wheel [salida.png]    la rueda de antes y la de ahora, con labels largos\n\n" +
                         $"  juego: {root}\n" +
                         $"  tool : {toolDir}");
                     return command == "help" ? 0 : 1;
@@ -146,6 +151,9 @@ internal static class Program
 
     [MethodImpl(MethodImplOptions.NoInlining)]
     private static int RunRender(string root, string[] args) => Measure.Render(root, args);
+
+    [MethodImpl(MethodImplOptions.NoInlining)]
+    private static int RunWheel(string root, string[] args) => WheelPreview.Run(root, args);
 
     private static IntPtr ResolveNative(string library, Assembly assembly, DllImportSearchPath? path)
     {

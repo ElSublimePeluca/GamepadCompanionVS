@@ -19,7 +19,7 @@ namespace GamepadCompanion.Gui;
 // antes de mandarlos al composer.
 public static class GuiTextFit
 {
-    private const string Ellipsis = "...";
+    internal const string Ellipsis = "...";
 
     // Recorta el label para que el botón no crezca más allá de maxWidth, en
     // unidades sin escalar (las mismas que come ElementBounds.Fixed).
@@ -35,14 +35,24 @@ public static class GuiTextFit
         // que hay que dejar para que el botón se quede en maxWidth.
         double budget = maxWidth - 1;
         if (budget <= 0) return "";
-        if (Width(font, label) <= budget) return label;
+        return Ellipsize(label, budget, text => Width(font, text));
+    }
+
+    // El recorte en sí, con el ancho en las unidades que devuelva `width`: la
+    // rueda mide directo en píxeles escalados porque dibuja ella misma, sin
+    // pasar por AutoBoxSize.
+    internal static string Ellipsize(string label, double budget, Func<string, double> width)
+    {
+        if (string.IsNullOrEmpty(label)) return label;
+        if (budget <= 0) return "";
+        if (width(label) <= budget) return label;
 
         // Prefijo más largo que entre con los puntos suspensivos.
         int lo = 0, hi = label.Length;
         while (lo < hi)
         {
             int mid = (lo + hi + 1) / 2;
-            if (Width(font, label[..mid] + Ellipsis) <= budget) lo = mid;
+            if (width(label[..mid].TrimEnd() + Ellipsis) <= budget) lo = mid;
             else hi = mid - 1;
         }
 

@@ -1,4 +1,5 @@
 using System;
+using Cairo;
 using GamepadCompanion.Actions;
 using GamepadCompanion.Input;
 using Vintagestory.API.Client;
@@ -37,16 +38,13 @@ public enum WheelOpening
 // a propósito — convencional para que se pueda caminar mientras se abre la
 // rueda.
 //
-// Layout: 12 posiciones a 30° de separación, los labels van más afuera para
-// dar espacio entre ellos (radius mayor + dialog más grande). SlotCount viene
-// de SlotBindings.SlotCount para mantener sincronizado data ↔ render.
+// Dibujo: WheelPainter, un anillo de un sector por slot con el label adentro
+// y el label entero del slot resaltado en el centro. Ningún label sale de su
+// sector, por largo que sea (ver el comentario de WheelPainter). SlotCount
+// viene de SlotBindings.SlotCount para mantener sincronizado data ↔ render.
 public sealed class RadialMenuDialog : HudElement
 {
     private static int    SlotCount  => SlotBindings.SlotCount;
-    private const double  Radius     = 170;
-    private const double  DialogSize = 440;
-    private const double  LabelW     = 96;
-    private const double  LabelH     = 30;
     private const float   DeadZone   = 0.3f;
 
     // Cuánto hay que mantener el botón para abrir la rueda cuando el toque es
@@ -63,9 +61,6 @@ public sealed class RadialMenuDialog : HudElement
     // La acción del slot que se confirmó al soltar el botón, esperando al tick
     // siguiente del driver (ver TakeConfirmed). null = nada pendiente.
     private IGameAction? confirmed;
-
-    private static readonly double[] ColorHighlighted = { 1.00, 0.84, 0.20, 1.00 };
-    private static readonly double[] ColorIdle        = { 0.75, 0.75, 0.75, 0.85 };
 
     public int HighlightedSlot { get; private set; } = -1;
     public bool IsActive => IsOpened();
@@ -216,45 +211,48 @@ public sealed class RadialMenuDialog : HudElement
         return (int)MathF.Round(angle / (MathF.Tau / SlotCount)) % SlotCount;
     }
 
+    // Se recompone al abrir y cada vez que cambia el slot resaltado: el dibujo
+    // entero sale de un solo AddStaticCustomDraw. Acomodar los labels es lo
+    // caro, y WheelPainter lo guarda, así que un cambio de slot sólo redibuja.
     private void Compose()
     {
+        double size = WheelPainter.Size;
         var dialogBounds = ElementBounds
-            .Fixed(EnumDialogArea.CenterMiddle, 0, 0, DialogSize, DialogSize);
-        // Fondo dialog-shape cuadrado semi-transparente para legibilidad
-        // sobre escenas con mucho color. Cubre toda el área del radial con
-        // un poco de padding visual respecto a los labels en el borde.
-        var bgBounds = ElementBounds.Fixed(0, 0, DialogSize, DialogSize);
+            .Fixed(EnumDialogArea.CenterMiddle, 0, 0, size, size);
+        var canvas = ElementBounds.Fixed(0, 0, size, size);
+        dialogBounds.WithChild(canvas);
 
-        var slotBounds = new ElementBounds[SlotCount];
-        double cx = DialogSize / 2;
-        double cy = DialogSize / 2;
+        // Una foto de lo que hay que dibujar, tomada ahora: el delegate corre
+        // dentro de Compose(), pero no tiene por qué ver cambios posteriores.
+        var labels = new string?[SlotCount];
         for (int i = 0; i < SlotCount; i++)
-        {
-            double angle = -Math.PI / 2 + i * (Math.PI * 2 / SlotCount);
-            double sx = cx + Radius * Math.Cos(angle) - LabelW / 2;
-            double sy = cy + Radius * Math.Sin(angle) - LabelH / 2;
-            slotBounds[i] = ElementBounds.Fixed(sx, sy, LabelW, LabelH);
-        }
+            labels[i] = Bindings[i]?.Label;
+        int highlighted = HighlightedSlot;
+        bool perCharacter = WheelPainter.BreaksPerCharacter();
+        SurfacePattern? grain = Grain();
 
-        dialogBounds.WithChildren(slotBounds);
-
-        var compo = capi.Gui
+        SingleComposer = capi.Gui
             .CreateCompo("gpcompanion-radial", dialogBounds)
-            .AddShadedDialogBG(bgBounds, withTitleBar: false, alpha: 0.55f);
-        for (int i = 0; i < SlotCount; i++)
+            .AddStaticCustomDraw(canvas, (ctx, _, bounds) =>
+                WheelPainter.Draw(ctx, capi.Gui.Text,
+                                  bounds.drawX + bounds.InnerWidth / 2,
+                                  bounds.drawY + bounds.InnerHeight / 2,
+                                  labels, highlighted, grain, perCharacter))
+            .Compose();
+    }
+
+    // La textura de los diálogos del juego, con los mismos parámetros que
+    // GuiElementDialogBackground: es el mismo patrón cacheado, compartido, así
+    // que no se libera. Sin ella la rueda igual se dibuja, lisa.
+    private SurfacePattern? Grain()
+    {
+        try
         {
-            var action = Bindings[i];
-            string text = action?.Label ?? "—";
-            // SmallishText (un escalón más grande que SmallText) + bold
-            // mejora la legibilidad sobre el fondo del juego, especialmente
-            // con el outline negro grueso que añadimos abajo.
-            var font = CairoFont.WhiteSmallishText();
-            font.Color = i == HighlightedSlot ? ColorHighlighted : ColorIdle;
-            font.WithWeight(Cairo.FontWeight.Bold);
-            font.WithStroke(new[] { 0.0, 0.0, 0.0, 0.9 }, 2.0);
-            compo.AddStaticText(text, font,
-                                EnumTextOrientation.Center, slotBounds[i]);
+            return GuiElement.getPattern(capi, GuiElement.dirtTextureName, true, 64, 0.125f);
         }
-        SingleComposer = compo.Compose();
+        catch (Exception)
+        {
+            return null;
+        }
     }
 }

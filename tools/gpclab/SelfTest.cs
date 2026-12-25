@@ -45,6 +45,7 @@ internal static class SelfTest
         failures += MenuModifierTests.Run();
         failures += KeyboardHandbookTests.Run();
         failures += PadMapTests.Run();
+        failures += WheelTests.Run();
         Console.WriteLine(failures == 0
             ? "\n  todo OK"
             : $"\n  {failures} fallaron");

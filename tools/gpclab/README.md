@@ -29,6 +29,7 @@ dotnet run --project tools/gpclab -- selftest
 dotnet run --project tools/gpclab -- labels
 dotnet run --project tools/gpclab -- boxes
 dotnet run --project tools/gpclab -- render [salida.png]
+dotnet run --project tools/gpclab -- wheel [salida.png] [--scale=N] [--profile]
 ```
 
 ### `apicheck`
@@ -118,6 +119,15 @@ nadie ejercita a mano y que ya costaron bugs reales:
   nombra por tabla, quedaba con media botonera corrida. Ahora hace falta además el vendor de
   Sony, que es lo que trae el Cyclone 2 en modo PS4: entra ese, y no entran el G7 Pro, el T4
   Kaleid ni el otro HID del Cyclone 2.
+- **Ningún label de la rueda sale de su sector.** Hasta 1.17.2 un label largo (los nombres de
+  hotkeys de vanilla llegan a 65 caracteres) se apilaba encima del slot de abajo. Se acomodan
+  labels de todo tipo — defaults, los más largos de vanilla en tres idiomas, un composite, una
+  palabra de 50 letras, CJK, emoji — en los 12 slots a cuatro GUIScale, y cada línea se
+  verifica contra su sector mirando las esquinas, con la medición real de Cairo y sin pasar
+  por el cálculo de intervalos con el que se acomodó. Lo mismo para el label del centro. El
+  partido en líneas se prueba aparte con una medición de ancho fijo, para que el resultado no
+  dependa de la fuente de la máquina. Y que cada sector esté donde `ComputeSlot` elige ese
+  slot: si se desfasan, se ve resaltado uno y se ejecuta otro.
 
 Sale con código ≠ 0 si algo falla. Corre en la laptop, sin el juego instalado.
 
@@ -165,6 +175,21 @@ desincroniza en silencio con el próximo update, que es justo lo que esta herram
 para evitar. Esa fidelidad ya se pagó sola — la primera corrida salió con la fuente por
 defecto de Cairo, de 10 px, porque `TextDrawUtil.DrawTextLine` dibuja con la fuente que tenga
 puesta el `Context` y no con la del `CairoFont` que recibe.
+
+### `wheel`
+
+La rueda de antes y la de ahora, lado a lado, en un PNG: la de ahora con una carga de labels
+reales (defaults y los nombres de hotkeys de vanilla más largos, en es-419 y en ruso), con un
+slot resaltado y sin ninguno. La nueva la dibuja `Gui/WheelPainter.Draw`, el mismo método que
+llama `RadialMenuDialog`; la vieja se reconstruye con las mismas llamadas del engine que hacía
+su composer (`AutobreakAndDrawMultilineTextAt`, que es lo que corre `GuiElementStaticText`),
+así que el encimado que se ve es el que había en el juego. La textura de fondo es la de los
+diálogos (`soil.png` con `MulAlpha(64)`), armada con el `BitmapExternal` del juego.
+
+Imprime además lo que cuesta acomodar los labels sin la memoria de `WheelPainter` (es lo que
+paga la primera apertura) y cuánto ancho le da cada sector a una, dos y tres líneas, que es el
+número a mirar antes de tocar `OuterRadius` o el tamaño de la fuente. `--profile` desglosa el
+costo por label.
 
 ## Las tres trampas que ya están resueltas acá
 
