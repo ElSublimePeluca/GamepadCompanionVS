@@ -1,0 +1,23 @@
+GamepadCompanion v1.18.0
+
+Redesigned radial menu
+
+  The radial menu is now drawn as a 12-sector ring in the game's own panel
+  palette and texture, instead of floating labels over a brown square. Empty
+  slots still appear as darker wedges so every stick direction is clear, and
+  the highlighted sector pops slightly outward with a gold edge and a pointer
+  on the center hub.
+
+  Long hotkey names — from the game itself or from other mods — no longer
+  overlap the slot underneath them. Previously each slot was a fixed text box
+  that wrapped to its width but kept drawing past its height, and split words
+  in the middle when they did not fit (even on defaults like "Configur/ar" or
+  "Personaj/e"). Now every label is laid out to stay strictly inside its own
+  sector, wrapping on spaces, slashes and hyphens (or by character in
+  languages that do not use spaces) across up to three lines, and shortening
+  with "..." if it still does not fit.
+
+  Whatever slot you point at is shown in full in the center circle, so
+  anything shortened inside a wedge is still readable as you select it. How
+  the wheel opens, cancels and is configured has not changed, and your saved
+  slot bindings carry over as before.
